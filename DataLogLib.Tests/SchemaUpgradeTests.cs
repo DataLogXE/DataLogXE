@@ -32,7 +32,7 @@ namespace DataLogLib.Tests
             {
                 PostgresSchemaUpgrade.Apply(connection, scriptsFolder);
 
-                Assert.Equal(PostgresSchemaUpgrade.BaselineVersion.ToString(), Scalar(connection,
+                Assert.Equal(PostgresSchemaUpgrade.CurrentVersion.ToString(), Scalar(connection,
                     "SELECT value FROM parameter WHERE key = 'VERSION'"));
                 // The system tags without ArchiveDiskSizeGb (4), which the System data source replaced at its start
                 Assert.Equal("1,2,3,5,6,7", Scalar(connection, "SELECT string_agg(id::text, ',' ORDER BY id) FROM datatag"));

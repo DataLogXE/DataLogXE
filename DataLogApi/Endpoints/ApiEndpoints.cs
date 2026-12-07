@@ -232,13 +232,19 @@ namespace DataLogApi.Endpoints
                 string file,
                 bool? check,
                 DataTagAppService tags,
+                ValueMapAppService valueMaps,
                 CancellationToken cancellationToken) =>
             {
                 List<RawCsvTag> list;
                 RawCsvExport export;
                 try
                 {
-                    list = await RequestTimeout.RunAsync(() => tags.GetRawCsvTags(tag, from, to), RequestTimeout.Read, cancellationToken);
+                    list = await RequestTimeout.RunAsync(() =>
+                    {
+                        var exported = tags.GetRawCsvTags(tag, from, to);
+                        var entries = valueMaps.GetEntriesByTag(exported.Select(item => item.TagId).ToList());
+                        return exported.Select(item => item with { ValueMap = entries.GetValueOrDefault(item.TagId) }).ToList();
+                    }, RequestTimeout.Read, cancellationToken);
                     export = new RawCsvExport(decimalComma == true, RawCsvExport.ParseOffsets(offset));
                 }
                 catch (Exception ex)
@@ -371,6 +377,50 @@ namespace DataLogApi.Endpoints
                     () => events.GetActiveAlarms(sourceIds),
                     RequestTimeout.Read,
                     cancellationToken);
+            });
+
+            api.MapGet("/value-maps", async (
+                ValueMapAppService valueMaps,
+                CancellationToken cancellationToken) =>
+            {
+                return await ExecuteAsync(valueMaps.GetList, RequestTimeout.Read, cancellationToken);
+            });
+
+            api.MapPost("/value-maps", async (
+                ValueMapWriteDto dto,
+                ValueMapAppService valueMaps,
+                CancellationToken cancellationToken) =>
+            {
+                return await ExecuteAsync(() => valueMaps.Create(dto), RequestTimeout.Write, cancellationToken, StatusCodes.Status201Created);
+            });
+
+            api.MapPut("/value-maps/{id:int}", async (
+                int id,
+                ValueMapWriteDto dto,
+                ValueMapAppService valueMaps,
+                CancellationToken cancellationToken) =>
+            {
+                return await ExecuteAsync(() => valueMaps.Update(id, dto), RequestTimeout.Write, cancellationToken);
+            });
+
+            api.MapDelete("/value-maps/{id:int}", async (
+                int id,
+                ValueMapAppService valueMaps,
+                CancellationToken cancellationToken) =>
+            {
+                return await ExecuteAsync(() =>
+                {
+                    valueMaps.Delete(id);
+                    return (object)null;
+                }, RequestTimeout.Write, cancellationToken, StatusCodes.Status204NoContent);
+            });
+
+            api.MapPut("/value-maps/assignment", async (
+                ValueMapAssignDto dto,
+                ValueMapAppService valueMaps,
+                CancellationToken cancellationToken) =>
+            {
+                return await ExecuteAsync(() => valueMaps.Assign(dto), RequestTimeout.Write, cancellationToken);
             });
 
             api.MapGet("/charts", async (

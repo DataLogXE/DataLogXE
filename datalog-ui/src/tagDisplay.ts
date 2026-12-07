@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import { formatNumber } from "./format";
 import type { DataTagActualValue, DataTagListItem } from "./types";
+import { mapTagValue } from "./valueMap";
 
 const ARCHIVE_VALUE_MIN_MS = 10000;
 const TIMEOUT_FACTOR = 3;
@@ -28,6 +29,10 @@ export interface TagDisplay {
   status: string;
   badge: string;
   title?: string;
+  /** The color of the entry of the mapping table that gives the value its text. */
+  valueColor?: string;
+  /** The raw value behind the text of a mapping table. */
+  rawText?: string;
 }
 
 /** Short badge text for a problem reported by the source; the full text is the tooltip. */
@@ -91,10 +96,14 @@ export function displayTag(
     return { valueText: "***", status: "Stale", badge: "error" };
   }
 
-  const valueText = formatNumber(actual.value, { maximumFractionDigits: 6 });
+  const rawText = formatNumber(actual.value, { maximumFractionDigits: 6 });
+  const mapped = mapTagValue(tag.id, actual.value);
+  const value = mapped
+    ? { valueText: mapped.text, valueColor: mapped.color, rawText: `Raw value: ${rawText}` }
+    : { valueText: rawText };
   if (state === "Resend" || state === "2") {
-    return { valueText, status: "Resend", badge: "connected" };
+    return { ...value, status: "Resend", badge: "connected" };
   }
 
-  return { valueText, status: "Valid", badge: "connected" };
+  return { ...value, status: "Valid", badge: "connected" };
 }

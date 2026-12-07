@@ -38,6 +38,8 @@ import { infoPlugin } from "../chart/infoPlugin";
 import { measureCursorsPlugin } from "../chart/measureCursors";
 import { createPlotController, type PlotController, type PlotState } from "../chart/plotController";
 import type { StackContext } from "../chart/stackContext";
+import { trailValueText } from "../chart/stateTrail";
+import { valueMapOfTag } from "../valueMap";
 import type { ChartPlot } from "../types";
 
 const props = defineProps<{
@@ -83,6 +85,8 @@ onMounted(() => {
     return;
   }
   const { ctx, plot } = props;
+  // The mapping table as it is when the plot is built; a change shows after the chart is opened again
+  const valueMap = valueMapOfTag(plot.dataTagId)?.entries ?? null;
   const ctrl: PlotController = createPlotController({
     target,
     dataSourceId: plot.dataSourceId,
@@ -97,10 +101,12 @@ onMounted(() => {
       syncKey: ctx.syncKey,
       hoverLabel: false,
       canStartDrag: ctx.canStartDrag,
+      valueMap,
       extraPlugins: [
         infoPlugin(() => infoRef.value?.$el ?? null, () => rootRef.value),
         measureCursorsPlugin(ctx.measure, {
           isBool: plot.isBool,
+          valueText: valueMap?.length ? (value) => trailValueText(valueMap, value) : undefined,
           showSpan: () => props.showSpan,
           getData: () => controller.value?.drawnData ?? null,
           getValueAt: async (time, signal) =>

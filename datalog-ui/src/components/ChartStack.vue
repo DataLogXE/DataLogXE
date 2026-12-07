@@ -121,6 +121,8 @@ import { wheelDeltaPx } from "../chart/dragAndZoom";
 import { readChartRange, writeChartRange } from "../chart/chartStorage";
 import { createFetchQueue } from "../chart/fetchQueue";
 import { spanArrowTop } from "../chart/measureCursors";
+import { TRAIL_AREA_PX } from "../chart/stateTrail";
+import { valueMapOfTag } from "../valueMap";
 import { plotAreaOfContextMenu, plotMenuPlace, type PlotMenuPlace } from "../chart/plotMenuPlace";
 import { createLiveTimer } from "../chart/liveTimer";
 import { devicePixelWidth, type PlotController } from "../chart/plotController";
@@ -224,25 +226,31 @@ function axisHeight(show: boolean): number {
 }
 
 // Number plots share the height that bool plots, labels and axes leave, within limits
+// The plot area of a bool plot and of a state trail (a data tag with a mapping table) has a fixed height
+function fixedArea(row: Row): number | null {
+  if (valueMapOfTag(row.plot.dataTagId)?.entries.length) {
+    return TRAIL_AREA_PX;
+  }
+  return row.plot.isBool ? BOOL_AREA : null;
+}
+
 const numberArea = computed(() => {
   const list = rows.value;
-  const numbers = list.filter((row) => !row.plot.isBool).length;
+  const numbers = list.filter((row) => fixedArea(row) === null).length;
   if (numbers === 0) {
     return MIN_NUMBER_AREA;
   }
   let fixed = 0;
   for (const row of list) {
     fixed += PLOT_GAP + PLOT_PAD_TOP + axisHeight(row.showXAxis);
-    if (row.plot.isBool) {
-      fixed += BOOL_AREA;
-    }
+    fixed += fixedArea(row) ?? 0;
   }
   const area = Math.floor((availableHeight.value - fixed) / numbers);
   return Math.min(MAX_NUMBER_AREA, Math.max(MIN_NUMBER_AREA, area));
 });
 
 function plotHeightOf(row: Row): number {
-  return (row.plot.isBool ? BOOL_AREA : numberArea.value) + axisHeight(row.showXAxis) + PLOT_PAD_TOP;
+  return (fixedArea(row) ?? numberArea.value) + axisHeight(row.showXAxis) + PLOT_PAD_TOP;
 }
 
 function pixelWidth(): number {

@@ -64,9 +64,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
         <dt>Values</dt>
         <dd>{{ formatInteger(stats.count) }}</dd>
         <dt>Minimum</dt>
-        <dd>{{ value(stats.min, stats.isBool) }}</dd>
+        <dd>{{ value(stats.min, stats.isBool) }}{{ mapped(stats.min) }}</dd>
         <dt>Maximum</dt>
-        <dd>{{ value(stats.max, stats.isBool) }}</dd>
+        <dd>{{ value(stats.max, stats.isBool) }}{{ mapped(stats.max) }}</dd>
         <dt>Mean</dt>
         <dd>{{ value(stats.mean, false) }}</dd>
         <dt>Standard deviation</dt>
@@ -90,6 +90,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { getTagStatistics, isAbortError, type TagStatistics } from "../api";
 import { formatDateTimeMs, formatInteger, formatLabelValue, formatNumber } from "../format";
 import SpanValue from "./SpanValue.vue";
+import { mapTagValue } from "../valueMap";
 
 const props = defineProps<{
   dataSourceId: number;
@@ -148,6 +149,12 @@ function share(seconds: number | null): string {
   return seconds == null || duration === 0
     ? ""
     : `${formatNumber((seconds / duration) * 100, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+}
+
+// The display of the mapping table of the data tag behind a raw value, empty without one
+function mapped(number: number | null): string {
+  const display = mapTagValue(props.tagId, number)?.text;
+  return display ? ` (${display})` : "";
 }
 
 function value(number: number | null, isBool: boolean): string {

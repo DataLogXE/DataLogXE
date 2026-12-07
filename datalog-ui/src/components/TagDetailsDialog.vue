@@ -123,6 +123,25 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6.5h6a3 3 0 0 1 0 6H6M6 3.5l-3 3 3 3" /></svg>
                 </button>
               </dd>
+
+              <dt><label for="tag-details-map" data-hint="Shows the raw values as the display values or texts of a mapping table (Settings, Value mappings)">Mapping table</label></dt>
+              <dd class="tag-details-edit">
+                <select id="tag-details-map" v-model="mapModel" :disabled="readOnly || saving" :class="{ edited: mapEdit !== null }">
+                  <option v-if="mapModel === null" :value="null" disabled>{{ MIXED_TEXT }}</option>
+                  <option :value="0">None</option>
+                  <option v-for="map in mapOptions" :key="map.id" :value="map.id">{{ map.name }}</option>
+                </select>
+                <button
+                  v-if="mapEdit !== null"
+                  class="tag-details-reset"
+                  type="button"
+                  data-hint="Back to the stored value"
+                  aria-label="Reset Mapping table"
+                  @click="mapEdit = null"
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6.5h6a3 3 0 0 1 0 6H6M6 3.5l-3 3 3 3" /></svg>
+                </button>
+              </dd>
             </dl>
           </div>
           <div
@@ -176,14 +195,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 <script setup lang="ts">
 // The details of one or more data tags. A property that differs between the tags shows <>; Active and Cycle set to a
-// value are written to all of them, an untouched field stays as it is in every tag.
+// value are written to all of them, an untouched field stays as it is in every tag. The same holds for the mapping
+// table, which is stored apart from the other settings.
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
-import { getDataTagDetails, isAbortError, updateDataTags } from "../api";
+import { assignValueMap, getDataTagDetails, isAbortError, updateDataTags } from "../api";
 import { formatDateTime, formatInteger } from "../format";
 import { notify } from "../notify";
 import { isAdmin } from "../session";
 import { editFor, mergedText, mergeValue, MIXED_TEXT, shownValue } from "../tagDetailsMerge";
+import { reloadValueMaps, setTagValueMap, valueMapIdOfTag, valueMapList } from "../valueMap";
 import type { DataTagDetails, DataTagListItem } from "../types";
 
 const props = defineProps<{
@@ -203,6 +224,8 @@ const saving = ref(false);
 const error = ref("");
 const activeEdit = ref<boolean | null>(null);
 const cycleEdit = ref<number | null>(null);
+// The id of the mapping table, 0 for none
+const mapEdit = ref<number | null>(null);
 const confirmDiscard = ref(false);
 const detailTabs = [
   { id: "settings", label: "Settings" },
@@ -254,7 +277,17 @@ const cycleOptions = computed(() => {
   return [...options].sort((a, b) => a - b);
 });
 
-const dirty = computed(() => activeEdit.value !== null || cycleEdit.value !== null);
+const mapOptions = computed(() => valueMapList());
+const mapMerged = computed(() => mergeValue(rows.value, (row) => valueMapIdOfTag(row.id) ?? 0));
+const mapModel = computed<number | null>({
+  get: () => shownValue(mapMerged.value, mapEdit.value),
+  set: (value) => {
+    mapEdit.value = value === null ? null : editFor(mapMerged.value, value);
+  }
+});
+
+const settingsDirty = computed(() => activeEdit.value !== null || cycleEdit.value !== null);
+const dirty = computed(() => settingsDirty.value || mapEdit.value !== null);
 
 function typeLabel(type: string) {
   return type === "Bool" || type === "Number" ? type : "–";
@@ -328,19 +361,29 @@ async function save() {
   saving.value = true;
   error.value = "";
   try {
-    const result = await updateDataTags(
-      props.dataSourceId,
-      writableIds.value,
-      {
-        isActive: activeEdit.value ?? undefined,
-        cycle: cycleEdit.value ?? undefined
-      },
-      controller.signal
-    );
-    emit("updated", result.updated);
-    if (result.notActivated) {
-      notify("warning", "Not all activated",
-        `${formatInteger(result.notActivated)} of ${formatInteger(writableIds.value.length)} data tags stay inactive: strings and system types cannot be logged.`);
+    // The mapping table first: it has no effect on the other settings, which may leave tags inactive
+    if (mapEdit.value !== null) {
+      const mapId = mapEdit.value || null;
+      await assignValueMap(props.dataSourceId, writableIds.value, mapId, controller.signal);
+      setTagValueMap(writableIds.value, mapId);
+      mapEdit.value = null;
+      void reloadValueMaps();
+    }
+    if (settingsDirty.value) {
+      const result = await updateDataTags(
+        props.dataSourceId,
+        writableIds.value,
+        {
+          isActive: activeEdit.value ?? undefined,
+          cycle: cycleEdit.value ?? undefined
+        },
+        controller.signal
+      );
+      emit("updated", result.updated);
+      if (result.notActivated) {
+        notify("warning", "Not all activated",
+          `${formatInteger(result.notActivated)} of ${formatInteger(writableIds.value.length)} data tags stay inactive: strings and system types cannot be logged.`);
+      }
     }
     emit("close");
   } catch (err) {

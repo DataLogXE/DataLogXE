@@ -49,7 +49,7 @@ export interface PlotState extends PlotBadgeStats {
 
 export type PlotOptionsOverride = Pick<
   TagPlotOptions,
-  "showXAxis" | "syncKey" | "hoverLabel" | "canStartDrag" | "extraPlugins"
+  "showXAxis" | "syncKey" | "hoverLabel" | "canStartDrag" | "valueMap" | "extraPlugins"
 >;
 
 export interface PlotControllerOptions {

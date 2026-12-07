@@ -26,7 +26,7 @@ namespace DataLogLib.Services.DataAccess
 {
     internal static class PostgresSchemaUpgrade
     {
-        public const int CurrentVersion = 18;
+        public const int CurrentVersion = 19;
 
         // The version 001-baseline.sql creates. The upgrades below it were merged into the baseline (0.0.249), so a
         // database below it cannot be upgraded; upgrades/<n>-to-<n+1>.sql start here.

@@ -386,6 +386,14 @@ namespace DataLogLib.Services
         public void AlarmClassInsert(string name, string symbol) => _postgres.AlarmClassInsert(name, symbol);
         #endregion
 
+        #region value map
+        public List<ValueMapModel> ValueMapGetAll() => _postgres.ValueMapGetAll();
+        public int ValueMapSave(ValueMapModel map) => _postgres.ValueMapSave(map);
+        public void ValueMapDelete(int id) => _postgres.ValueMapDelete(id);
+        public List<(int TagId, int ValueMapId)> DataTagValueMapsGet(IReadOnlyCollection<int> tagIds = null) => _postgres.DataTagValueMapsGet(tagIds);
+        public int DataTagsSetValueMap(int dataSourceId, IReadOnlyCollection<int> tagIds, int? valueMapId) => _postgres.DataTagsSetValueMap(dataSourceId, tagIds, valueMapId);
+        #endregion
+
         #region chart
         public List<ChartModel> ChartGetAll() => _postgres.ChartGetAll();
         public ChartModel ChartGetById(int id) => _postgres.ChartGetById(id);

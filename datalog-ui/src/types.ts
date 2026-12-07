@@ -592,3 +592,33 @@ export interface TagJobStatus {
   kind: "running" | "warn" | "error" | "hint";
   text: string;
 }
+
+/** The raw values from..to (both included, equal for a single value) show as display in color (#rrggbb). */
+export interface ValueMapEntry {
+  from: number;
+  to: number;
+  display: string;
+  color: string;
+}
+
+export interface ValueMap {
+  id: number;
+  name: string;
+  /** The data tags that use the table. */
+  tagCount: number;
+  entries: ValueMapEntry[];
+}
+
+export interface ValueMapList {
+  maxMaps: number;
+  maxEntries: number;
+  items: ValueMap[];
+  /** The data tags with a mapping table and, at the same index of tagMapIds, the table of each. */
+  tagIds: number[];
+  tagMapIds: number[];
+}
+
+export interface ValueMapWrite {
+  name: string;
+  entries: ValueMapEntry[];
+}

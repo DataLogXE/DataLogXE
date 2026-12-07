@@ -97,6 +97,10 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <AccountCard />
           </div>
 
+          <div v-else-if="section === 'value-maps'" class="settings-sections">
+            <ValueMapsCard />
+          </div>
+
           <div v-else-if="section === 'users'" class="settings-sections">
             <UsersCard />
           </div>
@@ -142,13 +146,14 @@ import {
 import RetentionCard from "../components/RetentionCard.vue";
 import AccountCard from "../components/AccountCard.vue";
 import UsersCard from "../components/UsersCard.vue";
+import ValueMapsCard from "../components/ValueMapsCard.vue";
 import SystemLogSection from "../components/SystemLogSection.vue";
 import { isAdmin } from "../session";
 import { formatDateTime } from "../format";
 import { setThemePreference, themePreference, type ThemePreference } from "../theme";
 import type { ArchiveSettings, OpcUaCertificateInfo } from "../types";
 
-type Section = "general" | "archive" | "account" | "users" | "log";
+type Section = "general" | "archive" | "value-maps" | "account" | "users" | "log";
 
 const appVersion = `v${__APP_VERSION__}`;
 const themeOptions: { value: ThemePreference; label: string }[] = [
@@ -160,6 +165,9 @@ const route = useRoute();
 const section = computed<Section>(() => {
   if (route.name === "settings-archive") {
     return "archive";
+  }
+  if (route.name === "settings-value-maps") {
+    return "value-maps";
   }
   if (route.name === "settings-account") {
     return "account";
@@ -175,6 +183,7 @@ const section = computed<Section>(() => {
 const sections = computed(() => [
   { to: "/settings", label: "General", exact: true },
   { to: "/settings/archive", label: "Archive", exact: false },
+  { to: "/settings/value-maps", label: "Value mappings", exact: false },
   { to: "/settings/account", label: "Account", exact: false },
   ...(isAdmin.value
     ? [
@@ -257,7 +266,7 @@ async function loadArchive() {
 }
 
 watch(section, (value) => {
-  if (value === "account" || value === "users" || value === "log") {
+  if (value === "account" || value === "users" || value === "log" || value === "value-maps") {
     controller?.abort();
     return;
   }

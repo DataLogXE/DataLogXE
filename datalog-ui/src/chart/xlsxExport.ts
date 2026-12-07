@@ -15,7 +15,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
-import { forEachExportRow, type CsvPlot, type CsvResult } from "./csvExport";
+import { forEachExportRow, hasDisplayColumn, type CsvPlot, type CsvResult } from "./csvExport";
 
 /** The rows of an Excel sheet without its header, the most a sheet of the export holds. */
 export const MAX_SHEET_ROWS = 1_048_575;
@@ -136,13 +136,17 @@ function buildSheet(plots: CsvPlot[], min: number, max: number, maxRows: number)
     }
   };
 
-  const cols = COLUMN_WIDTHS.map((width, index) => `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`).join("");
+  // The column Display only when a plot of the sheet has a mapping table; Value stays the raw value
+  const withDisplay = hasDisplayColumn(plots);
+  const header = withDisplay ? [...HEADER, "Display"] : HEADER;
+  const widths = withDisplay ? [...COLUMN_WIDTHS, 22] : COLUMN_WIDTHS;
+  const cols = widths.map((width, index) => `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`).join("");
   lines.push(
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
       + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
       + `<cols>${cols}</cols><sheetData>`
-      + `<row r="1">${HEADER.map((title) => textCell(title, 2)).join("")}</row>`
+      + `<row r="1">${header.map((title) => textCell(title, 2)).join("")}</row>`
   );
 
   const { rows, truncated } = forEachExportRow(plots, min, max, maxRows, (point) => {
@@ -154,13 +158,14 @@ function buildSheet(plots: CsvPlot[], min: number, max: number, maxRows: number)
         + numberCell(excelDate(point.time), 1)
         + textCell(new Date(point.time * 1000).toISOString())
         + numberCell(point.value)
+        + (withDisplay ? textCell(point.display) : "")
         + "</row>"
     );
     if (lines.length >= CHUNK_ROWS) {
       flush();
     }
   });
-  lines.push(`</sheetData><autoFilter ref="A1:E${rowNumber}"/></worksheet>`);
+  lines.push(`</sheetData><autoFilter ref="A1:${withDisplay ? "F" : "E"}${rowNumber}"/></worksheet>`);
   flush();
   return { parts, rows, truncated };
 }

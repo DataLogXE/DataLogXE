@@ -314,7 +314,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
             <span v-if="showCommentColumn" class="col-comment" :data-hint="rowAt(item.index)?.comment">{{ rowAt(item.index)?.comment ?? "" }}</span>
             <span v-if="showCycleColumn" class="col-cycle">{{ rowAt(item.index)?.cycle ?? "" }}</span>
             <span v-if="showActiveColumn" class="col-active">{{ activeText(rowAt(item.index)) }}</span>
-            <span class="col-value">{{ displayAt(item.index).valueText }}</span>
+            <span class="col-value" :data-hint="displayAt(item.index).rawText">
+              <span
+                v-if="displayAt(item.index).valueColor"
+                class="value-map-dot"
+                :style="{ background: displayAt(item.index).valueColor }"
+                aria-hidden="true"
+              ></span>{{ displayAt(item.index).valueText }}
+            </span>
             <span class="col-status">
               <span
                 v-if="displayAt(item.index).status"
@@ -376,7 +383,14 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
           <span v-if="showCommentColumn" class="col-comment" :data-hint="rowAt(item.index)?.comment">{{ rowAt(item.index)?.comment ?? "" }}</span>
           <span v-if="showCycleColumn" class="col-cycle">{{ rowAt(item.index)?.cycle ?? "" }}</span>
           <span v-if="showActiveColumn" class="col-active">{{ activeText(rowAt(item.index)) }}</span>
-          <span class="col-value">{{ displayAt(item.index).valueText }}</span>
+          <span class="col-value" :data-hint="displayAt(item.index).rawText">
+              <span
+                v-if="displayAt(item.index).valueColor"
+                class="value-map-dot"
+                :style="{ background: displayAt(item.index).valueColor }"
+                aria-hidden="true"
+              ></span>{{ displayAt(item.index).valueText }}
+            </span>
           <span class="col-status">
             <span
               v-if="displayAt(item.index).status"

@@ -17,7 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import uPlot from "uplot";
-import type { PlotPoints } from "../types";
+import type { PlotPoints, ValueMapEntry } from "../types";
 import { formatAxisCursorTime, formatAxisCursorValue, formatChartCursorTime, formatChartTimeTicks, formatChartValue, formatLabelValue } from "../format";
 import { HIDDEN_X_AXIS_HEIGHT, plotHeight, PLOT_PAD_TOP, X_AXIS_HEIGHT, Y_AXIS_WIDTH } from "./bounds";
 import { AXIS_FONT, TIME_INCRS, timeAxisSpace } from "./timeAxis";
@@ -27,6 +27,7 @@ import { LABEL_GAP_Y_PX, LABELS_MOVED_EVENT, obstacleRects, placeLabelRect, type
 import { touchGesturesPlugin } from "./touchGestures";
 import { timeGridPlugin } from "./timeGrid";
 import { drawTimingPlugins } from "./drawTiming";
+import { stateTrailPlugin, trailValueText } from "./stateTrail";
 
 type PlotState = { locked: boolean; last: [number, number] | null; stale: boolean };
 
@@ -99,20 +100,28 @@ export interface TagPlotOptions {
   hoverLabel?: boolean;
   /** False when a mouse press or touch belongs to something else, so it does not drag the range. */
   canStartDrag?: (plot: uPlot, clientX: number, pointer: "mouse" | "touch") => boolean;
+  /** The entries of the mapping table of the data tag: the plot shows a state trail instead of the line. */
+  valueMap?: readonly ValueMapEntry[] | null;
   extraPlugins?: uPlot.Plugin[];
 }
 
 export function createTagPlot(options: TagPlotOptions): uPlot {
   const { target, seriesName, isBool, width, xMin, xMax, onBounds } = options;
-  const height = options.height ?? plotHeight(isBool);
+  const valueMap = options.valueMap?.length ? options.valueMap : null;
+  const height = options.height ?? plotHeight(isBool || valueMap != null);
+  // The text of a value in the labels: of the mapping table when the data tag has one
+  const valueText = valueMap
+    ? (value: number) => trailValueText(valueMap, value)
+    : (value: number) => formatLabelValue(value, isBool);
   const showXAxis = options.showXAxis ?? true;
   const syncKey = options.syncKey;
   const stepped = uPlot.paths.stepped!({ align: 1 });
   const yState: PlotState = { locked: false, last: null, stale: false };
   const timing = drawTimingPlugins();
   // The colors of the theme; while new points load the line is grayed, since the drawn ones no longer match the range
-  const stroke = () => (yState.stale ? chartColors().staleLine : chartColors().line);
-  const fill = isBool ? () => (yState.stale ? chartColors().staleFill : chartColors().boolFill) : undefined;
+  // A state trail draws its band itself (stateTrailPlugin), the line stays out of sight
+  const stroke = () => (valueMap ? "transparent" : yState.stale ? chartColors().staleLine : chartColors().line);
+  const fill = isBool && !valueMap ? () => (yState.stale ? chartColors().staleFill : chartColors().boolFill) : undefined;
 
   const plot = new uPlot(
     {
@@ -150,9 +159,12 @@ export function createTagPlot(options: TagPlotOptions): uPlot {
         {
           font: AXIS_FONT,
           stroke: () => chartColors().axisText,
-          grid: { stroke: () => chartColors().grid },
+          grid: { show: !valueMap, stroke: () => chartColors().grid },
           ticks: { show: false },
           values: (_self, ticks) => ticks.map((rawValue) => {
+            if (valueMap) {
+              return "";
+            }
             if (isBool) {
               if (rawValue === 0 || rawValue === 1) {
                 return formatChartValue(rawValue, true);
@@ -207,9 +219,10 @@ export function createTagPlot(options: TagPlotOptions): uPlot {
         touchGesturesPlugin(onBounds, {
           canStart: options.canStartDrag && ((self, x) => options.canStartDrag!(self, x, "touch"))
         }),
-        ...(options.hoverLabel === false ? [] : [hoverLabelPlugin(seriesName, isBool)]),
-        cursorTimePlugin(isBool),
-        axisBadgesPlugin(syncKey != null),
+        ...(valueMap ? [stateTrailPlugin(valueMap, () => yState.stale)] : []),
+        ...(options.hoverLabel === false ? [] : [hoverLabelPlugin(seriesName, valueText)]),
+        cursorTimePlugin(valueText),
+        axisBadgesPlugin(syncKey != null, valueMap == null),
         nowLinePlugin(),
         themePlugin(),
         ...(options.extraPlugins ?? []),
@@ -225,7 +238,7 @@ export function createTagPlot(options: TagPlotOptions): uPlot {
   return plot;
 }
 
-function hoverLabelPlugin(seriesName: string, isBool: boolean): uPlot.Plugin {
+function hoverLabelPlugin(seriesName: string, valueText: (value: number) => string): uPlot.Plugin {
   let label: HTMLDivElement | null = null;
 
   const setText = (plot: uPlot) => {
@@ -241,7 +254,7 @@ function hoverLabelPlugin(seriesName: string, isBool: boolean): uPlot.Plugin {
     const raw = plot.data[1]?.[idx];
     let text = seriesName;
     if (raw != null) {
-      text += `  |  Value: ${formatLabelValue(raw, isBool)}`;
+      text += `  |  Value: ${valueText(raw)}`;
     }
 
     label.textContent = text;
@@ -284,7 +297,7 @@ function cursorPoint(plot: uPlot): { x: number; y: number } | null {
 const POINTER_ABOVE_PX = 4;
 const POINTER_BELOW_PX = 22;
 
-function cursorTimePlugin(isBool: boolean): uPlot.Plugin {
+function cursorTimePlugin(formatValue: (value: number) => string): uPlot.Plugin {
   let label: HTMLDivElement | null = null;
   // The value in bold above the time
   const valueText = document.createElement("span");
@@ -304,7 +317,7 @@ function cursorTimePlugin(isBool: boolean): uPlot.Plugin {
     }
 
     const time = formatChartCursorTime(new Date(point.x * 1000), max - min);
-    valueText.textContent = formatLabelValue(point.y, isBool);
+    valueText.textContent = formatValue(point.y);
     timeText.textContent = time;
 
     const xPx = plot.valToPos(point.x, "x");
@@ -362,10 +375,10 @@ const BADGE_FLIP_SHARE = 0.2;
 
 /**
  * The values of the crosshair on the axes: the time above the plot area of the vertical line and the value left of the horizontal
- * one, inside the plot area at the y axis. In a stack, where the plots share the vertical line, only the plot under the mouse shows the
+ * one, inside the plot area at the y axis (not in a state trail). In a stack, where the plots share the vertical line, only the plot under the mouse shows the
  * horizontal line and the badges.
  */
-function axisBadgesPlugin(synced: boolean): uPlot.Plugin {
+function axisBadgesPlugin(synced: boolean, showValue = true): uPlot.Plugin {
   const timeBadge = document.createElement("div");
   timeBadge.className = "chart-axis-badge is-x";
   // The time in front, larger than the date
@@ -427,7 +440,8 @@ function axisBadgesPlugin(synced: boolean): uPlot.Plugin {
 
     const yMin = plot.scales.y.min;
     const yMax = plot.scales.y.max;
-    if (!hovered || plot.cursor.y === false || top == null || top < 0 || yMin == null || yMax == null) {
+    // A state trail has no values on its y axis
+    if (!showValue || !hovered || plot.cursor.y === false || top == null || top < 0 || yMin == null || yMax == null) {
       valueBadge.style.display = "none";
       return;
     }

@@ -166,5 +166,22 @@ namespace DataLogLib.Services
         /// </summary>
         void ChartChildrenOrderSet(int parentId, IReadOnlyList<int> orderedIds, int? movedId);
         #endregion
+
+        #region value map
+        /// <summary>All value mapping tables with their entries and the number of data tags that use each.</summary>
+        List<ValueMapModel> ValueMapGetAll();
+
+        /// <summary>Creates the table (Id 0) or replaces its name and entries in one transaction; returns its id.</summary>
+        int ValueMapSave(ValueMapModel map);
+
+        /// <summary>Deletes the table; an <see cref="InvalidOperationException"/> when a data tag uses it.</summary>
+        void ValueMapDelete(int id);
+
+        /// <summary>The data tags with a mapping table, all of them or those of the ids; deleted ones left out.</summary>
+        List<(int TagId, int ValueMapId)> DataTagValueMapsGet(IReadOnlyCollection<int> tagIds = null);
+
+        /// <summary>Sets or clears (null) the mapping table of the data tags of the source; returns the changed tags.</summary>
+        int DataTagsSetValueMap(int dataSourceId, IReadOnlyCollection<int> tagIds, int? valueMapId);
+        #endregion
     }
 }

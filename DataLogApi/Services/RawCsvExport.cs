@@ -16,6 +16,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+using DataLogLib.Common;
 using DataLogLib.Models;
 using System.Globalization;
 using System.Text;
@@ -23,7 +24,11 @@ using System.Text;
 namespace DataLogApi.Services
 {
     /// <summary>A data tag of a raw data CSV export with the names its rows carry.</summary>
-    public sealed record RawCsvTag(int TagId, string SourceName, string TagName);
+    public sealed record RawCsvTag(int TagId, string SourceName, string TagName)
+    {
+        /// <summary>The entries of the mapping table of the data tag, null without one.</summary>
+        public IReadOnlyList<ValueMapEntryModel> ValueMap { get; init; }
+    }
 
     /// <summary>
     /// The raw data export as CSV, written while the archive is read, so its size has no limit: only a few rows are held
@@ -79,7 +84,11 @@ namespace DataLogApi.Services
         {
             await using var writer = new StreamWriter(body, new UTF8Encoding(true), 64 * 1024, leaveOpen: true);
             var lines = new StringBuilder();
-            AppendLine(lines, ["Data source", "Data tag", "Time", "Time (UTC)", "Value"]);
+            // The column of the display values only with a data tag that has a mapping table; Value stays the raw value
+            var withDisplay = tags.Any(tag => tag.ValueMap != null);
+            AppendLine(lines, withDisplay
+                ? ["Data source", "Data tag", "Time", "Time (UTC)", "Value", "Display"]
+                : ["Data source", "Data tag", "Time", "Time (UTC)", "Value"]);
             var rows = 0;
             foreach (var tag in tags)
             {
@@ -96,7 +105,12 @@ namespace DataLogApi.Services
                         .Append(name).Append(_separator)
                         .Append(time.AddMinutes(OffsetAt(point.X)).ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)).Append(_separator)
                         .Append(time.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture)).Append(_separator)
-                        .Append(Number(value)).Append("\r\n");
+                        .Append(Number(value));
+                    if (withDisplay)
+                    {
+                        lines.Append(_separator).Append(Field(ValueMapRules.Resolve(tag.ValueMap, value)?.Display ?? ""));
+                    }
+                    lines.Append("\r\n");
                     if (++rows % FlushRows == 0)
                     {
                         await writer.WriteAsync(lines, cancellationToken);

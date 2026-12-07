@@ -51,7 +51,10 @@ import type {
   PlotPoints,
   QueryCost,
   QueryJobStatus,
-  QueryProgress
+  QueryProgress,
+  ValueMap,
+  ValueMapList,
+  ValueMapWrite
 } from "./types";
 import { addOwnJob, beginQueryActivity, ownJobs, removeOwnJob } from "./queryActivity";
 import { clearSession } from "./session";
@@ -883,6 +886,37 @@ export async function getRawValueCount(
     { signal, label: "Counting raw values", background: true }
   );
   return result.count;
+}
+
+export function getValueMaps(signal?: AbortSignal): Promise<ValueMapList> {
+  return apiRequest<ValueMapList>("/api/value-maps", { signal, timeoutMs: READ_TIMEOUT_MS });
+}
+
+export function createValueMap(body: ValueMapWrite): Promise<ValueMap> {
+  return apiRequest<ValueMap>("/api/value-maps", { method: "POST", body, timeoutMs: WRITE_TIMEOUT_MS });
+}
+
+export function updateValueMap(id: number, body: ValueMapWrite): Promise<ValueMap> {
+  return apiRequest<ValueMap>(`/api/value-maps/${id}`, { method: "PUT", body, timeoutMs: WRITE_TIMEOUT_MS });
+}
+
+export function deleteValueMap(id: number): Promise<void> {
+  return apiRequest<void>(`/api/value-maps/${id}`, { method: "DELETE", timeoutMs: WRITE_TIMEOUT_MS });
+}
+
+/** Gives the data tags of the source the mapping table; null shows their raw values again. */
+export function assignValueMap(
+  dataSourceId: number,
+  tagIds: number[],
+  valueMapId: number | null,
+  signal?: AbortSignal
+): Promise<{ changed: number }> {
+  return apiRequest<{ changed: number }>("/api/value-maps/assignment", {
+    method: "PUT",
+    body: { dataSourceId, tagIds, valueMapId },
+    signal,
+    timeoutMs: WRITE_TIMEOUT_MS
+  });
 }
 
 export function getCharts(signal?: AbortSignal): Promise<ChartTree> {

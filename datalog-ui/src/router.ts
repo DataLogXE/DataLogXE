@@ -29,6 +29,7 @@ import SettingsPage from "./pages/SettingsPage.vue";
 import LoginPage from "./pages/LoginPage.vue";
 import { getAuthStatus } from "./api";
 import { applySession, isAdmin, session } from "./session";
+import { clearValueMaps, ensureValueMaps } from "./valueMap";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -48,6 +49,7 @@ const router = createRouter({
     { path: "/settings", name: "settings", component: SettingsPage },
     { path: "/settings/archive", name: "settings-archive", component: SettingsPage },
     { path: "/settings/events", redirect: "/settings/archive" },
+    { path: "/settings/value-maps", name: "settings-value-maps", component: SettingsPage },
     { path: "/settings/account", name: "settings-account", component: SettingsPage },
     { path: "/settings/users", name: "settings-users", component: SettingsPage, meta: { admin: true } },
     { path: "/settings/log", name: "settings-log", component: SettingsPage, meta: { admin: true } },
@@ -74,8 +76,11 @@ router.beforeEach(async (to) => {
     return session.user && to.name === "login" ? (typeof to.query.next === "string" ? to.query.next : "/") : true;
   }
   if (!session.user) {
+    clearValueMaps();
     return { name: "login", query: to.fullPath === "/" ? {} : { next: to.fullPath } };
   }
+  // The pages show mapped values from their first draw on; a failure leaves the raw values
+  await ensureValueMaps();
   if (to.meta.admin && !isAdmin.value) {
     return to.name === "settings-users" ? { name: "settings" } : { name: "datasources" };
   }

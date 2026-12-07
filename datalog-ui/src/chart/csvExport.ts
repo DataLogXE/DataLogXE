@@ -17,12 +17,16 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 import { indexRange } from "./plotData";
+import { resolveEntry } from "../valueMap";
+import type { ValueMapEntry } from "../types";
 
 const CHUNK_ROWS = 2000;
 
 export interface CsvPlot {
   sourceName: string;
   tagName: string;
+  /** The entries of the mapping table of the data tag, which give its values their display. */
+  valueMap?: readonly ValueMapEntry[] | null;
   /** The drawn points of the plot or the raw values of the archive. */
   data: { times: number[]; raw: (number | null)[] } | null;
 }
@@ -59,6 +63,13 @@ export interface ExportRow {
   /** Seconds since 1970. */
   time: number;
   value: number;
+  /** The display of the value in the mapping table of the data tag, empty without one. */
+  display: string;
+}
+
+/** Whether a plot of the export has a mapping table: then the file has the column Display beside the raw value. */
+export function hasDisplayColumn(plots: CsvPlot[]): boolean {
+  return plots.some((plot) => !!plot.valueMap?.length);
 }
 
 /**
@@ -91,7 +102,8 @@ export function forEachExportRow(
         sourceName: plot.sourceName,
         tagName: plot.tagName,
         time: data.times[i],
-        value: raw
+        value: raw,
+        display: resolveEntry(plot.valueMap, raw)?.display ?? ""
       });
       rows += 1;
     }
@@ -118,8 +130,9 @@ export function buildCsv(plots: CsvPlot[], min: number, max: number, maxRows = I
   };
 
   const chunks: string[] = ["﻿"];
+  const withDisplay = hasDisplayColumn(plots);
   let lines: string[] = [
-    ["Data source", "Data tag", "Time", "Time (UTC)", "Value"].join(separator)
+    ["Data source", "Data tag", "Time", "Time (UTC)", "Value", ...(withDisplay ? ["Display"] : [])].join(separator)
   ];
   const flush = () => {
     if (lines.length > 0) {
@@ -135,7 +148,8 @@ export function buildCsv(plots: CsvPlot[], min: number, max: number, maxRows = I
       field(point.tagName),
       localTime(date),
       date.toISOString(),
-      number(point.value)
+      number(point.value),
+      ...(withDisplay ? [field(point.display)] : [])
     ].join(separator));
     if (lines.length >= CHUNK_ROWS) {
       flush();

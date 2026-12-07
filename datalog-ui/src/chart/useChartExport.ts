@@ -16,6 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+import { valueMapOfTag } from "../valueMap";
 import { computed, onUnmounted, ref, watch, type Ref } from "vue";
 import type { ExportFormat, ExportProgress, ExportSource } from "../components/ChartExportDialog.vue";
 import { checkRawCsv, getPlotPoints, getRawValues, isAbortError, rawCsvUrl, type RawValues } from "../api";
@@ -215,6 +216,7 @@ export function useChartExport(options: {
       const plots = list.map((row, index) => ({
         sourceName: row.plot.sourceName,
         tagName: row.plot.tagName,
+        valueMap: valueMapOfTag(row.plot.dataTagId)?.entries ?? null,
         data: data[index] ?? null
       }));
       exportProgress.value!.phase = "writing";

@@ -19,7 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 <template>
   <Teleport to="body">
     <div class="chart-overlay" role="dialog" aria-modal="true" :aria-label="title" @click.self="emit('close')">
-      <div class="chart-overlay-card is-plot" :class="{ 'is-live-labels-off': !liveLabels, 'is-axis-badges-off': !axisBadges, 'is-bool': plotState.isBool }">
+      <div class="chart-overlay-card is-plot" :class="{ 'is-live-labels-off': !liveLabels, 'is-axis-badges-off': !axisBadges, 'is-bool': plotState.isBool || isTrail }">
         <div class="chart-overlay-top">
           <h2>{{ title }}</h2>
           <button class="panel-close" type="button" data-hint="Close" aria-label="Close" @click="emit('close')">
@@ -116,7 +116,7 @@ import ChartPlotMenu from "./ChartPlotMenu.vue";
 import ChartStatisticsDialog from "./ChartStatisticsDialog.vue";
 import ChartToolbar from "./ChartToolbar.vue";
 import { getRawValueAt } from "../api";
-import { initialBounds, Y_AXIS_WIDTH } from "../chart/bounds";
+import { initialBounds, plotHeight, Y_AXIS_WIDTH } from "../chart/bounds";
 import { infoPlugin } from "../chart/infoPlugin";
 import { createLiveTimer } from "../chart/liveTimer";
 import { measureCursorsPlugin } from "../chart/measureCursors";
@@ -128,6 +128,8 @@ import {
   type PlotController,
   type PlotState
 } from "../chart/plotController";
+import { trailValueText } from "../chart/stateTrail";
+import { valueMapOfTag } from "../valueMap";
 import { useChartExport } from "../chart/useChartExport";
 import { useChartRange } from "../chart/useChartRange";
 import { useLiveLabels } from "../chart/useLiveLabels";
@@ -142,6 +144,9 @@ const props = defineProps<{
   tagName: string;
   sourceName: string;
 }>();
+
+// A data tag with a mapping table shows a state trail, which is as low as a bool plot
+const isTrail = !!valueMapOfTag(props.tagId)?.entries.length;
 
 const emit = defineEmits<{
   close: [];
@@ -290,6 +295,8 @@ onMounted(() => {
     return;
   }
   range.reset(initialBounds());
+  // The mapping table as it is when the overlay opens
+  const valueMap = valueMapOfTag(props.tagId)?.entries ?? null;
   controller.value = createPlotController({
     target: wrap,
     dataSourceId: props.dataSourceId,
@@ -297,13 +304,16 @@ onMounted(() => {
     seriesName: props.tagName,
     label: title.value,
     width: () => plotAreaWidth(wrap),
+    height: (isBool) => plotHeight(isBool || !!valueMap?.length),
     plotOptions: (isBool) => ({
       hoverLabel: false,
       canStartDrag,
+      valueMap,
       extraPlugins: [
         infoPlugin(() => infoRef.value?.$el ?? null, () => hostRef.value),
         measureCursorsPlugin(measure, {
           isBool,
+          valueText: valueMap?.length ? (value) => trailValueText(valueMap, value) : undefined,
           showSpan: () => true,
           getData: () => controller.value?.drawnData ?? null,
           getValueAt: async (time, signal) =>

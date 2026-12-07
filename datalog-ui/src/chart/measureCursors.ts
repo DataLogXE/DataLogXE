@@ -138,6 +138,8 @@ export function measureCursorsPlugin(
   state: MeasureState,
   options: {
     isBool: boolean;
+    /** The text of a value of a data tag with a mapping table; without it the value shows as a number. */
+    valueText?: (value: number) => string;
     /** Whether this plot draws the arrow with dX between the cursors when both are in view. */
     showSpan: () => boolean;
     /** The points of the plot: where the label of a cursor stands at the height of the line there. */
@@ -815,7 +817,11 @@ export function measureCursorsPlugin(
           anchors[index] = {
             x: plot.valToPos(time, "x"),
             y,
-            value: `Y${index + 1}: ${formatMeasureValue(values[index], options.isBool, pending[index])}`,
+            value: `Y${index + 1}: ${
+              options.valueText && values[index] != null && !pending[index]
+                ? options.valueText(values[index]!)
+                : formatMeasureValue(values[index], options.isBool, pending[index])
+            }`,
             time: formatChartCursorTime(new Date(time * 1000), max - min),
             side: inView ? null : time < min ? "left" : "right",
             onLine: inView && level != null && inRange
@@ -825,7 +831,7 @@ export function measureCursorsPlugin(
         const deltaLabel = labels[2];
         if (deltaLabel) {
           const [first, second] = values;
-          if (options.isBool || first == null || second == null) {
+          if (options.isBool || options.valueText || first == null || second == null) {
             deltaLabel.style.display = "none";
           } else {
             // The difference of the two values read from the database, not of points of the plot

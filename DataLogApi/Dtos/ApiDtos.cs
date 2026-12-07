@@ -742,4 +742,53 @@ namespace DataLogApi.Dtos
         public int Added { get; set; }
         public int Skipped { get; set; }
     }
+
+    /// <summary>The raw values From to To (both included, equal for a single value) show as Display in Color.</summary>
+    public class ValueMapEntryDto
+    {
+        public double? From { get; set; }
+        /// <summary>Null for a single value.</summary>
+        public double? To { get; set; }
+        /// <summary>A number or a text.</summary>
+        public string Display { get; set; }
+        /// <summary>#rrggbb</summary>
+        public string Color { get; set; }
+    }
+
+    public class ValueMapDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public int TagCount { get; set; }
+        public List<ValueMapEntryDto> Entries { get; set; } = [];
+    }
+
+    public class ValueMapListDto
+    {
+        public int MaxMaps { get; set; }
+        public int MaxEntries { get; set; }
+        public List<ValueMapDto> Items { get; set; } = [];
+        /// <summary>The data tags with a mapping table and, at the same index of TagMapIds, the table of each.</summary>
+        public List<int> TagIds { get; set; } = [];
+        public List<int> TagMapIds { get; set; } = [];
+    }
+
+    public class ValueMapWriteDto
+    {
+        public string Name { get; set; }
+        public List<ValueMapEntryDto> Entries { get; set; } = [];
+    }
+
+    /// <summary>The mapping table for the data tags of a source; a null table shows the raw values again.</summary>
+    public class ValueMapAssignDto
+    {
+        public int DataSourceId { get; set; }
+        public List<int> TagIds { get; set; } = [];
+        public int? ValueMapId { get; set; }
+    }
+
+    public class ValueMapAssignResultDto
+    {
+        public int Changed { get; set; }
+    }
 }

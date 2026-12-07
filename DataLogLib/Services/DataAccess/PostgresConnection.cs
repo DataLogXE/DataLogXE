@@ -2547,6 +2547,144 @@ namespace DataLogLib.Services.DataAccess
 
         #endregion
 
+        #region value map
+        public List<ValueMapModel> ValueMapGetAll()
+        {
+            using (IDbConnection conn = GetConnection())
+            {
+                var maps = conn.Query<ValueMapModel>(
+                    "SELECT m.id, m.name, " +
+                    "(SELECT COUNT(*) FROM datatag t WHERE t.valuemapid = m.id AND t.isdeleted = 0)::int AS tagcount " +
+                    "FROM valuemap m ORDER BY lower(m.name), m.id").ToList();
+                var byId = maps.ToDictionary(map => map.Id);
+                var rows = conn.Query<(int MapId, double From, double To, string Display, string Color)>(
+                    "SELECT valuemapid, fromvalue, tovalue, display, color FROM valuemapentry ORDER BY valuemapid, sort, id");
+                foreach (var row in rows)
+                {
+                    if (byId.TryGetValue(row.MapId, out var map))
+                    {
+                        map.Entries.Add(new ValueMapEntryModel { From = row.From, To = row.To, Display = row.Display, Color = row.Color });
+                    }
+                }
+
+                return maps;
+            }
+        }
+
+        public int ValueMapSave(ValueMapModel map)
+        {
+            using (IDbConnection conn = GetConnection())
+            {
+                using (IDbTransaction ta = conn.BeginTransaction())
+                {
+                    var sameName = conn.ExecuteScalar<int?>(
+                        "SELECT id FROM valuemap WHERE lower(name) = lower(@Name) AND id <> @Id LIMIT 1",
+                        new { map.Name, map.Id },
+                        ta);
+                    if (sameName != null)
+                    {
+                        throw new InvalidOperationException($"A mapping table with the name '{map.Name}' already exists.");
+                    }
+
+                    var id = map.Id;
+                    if (id == 0)
+                    {
+                        id = conn.ExecuteScalar<int>("INSERT INTO valuemap (name) VALUES (@Name) RETURNING id", new { map.Name }, ta);
+                    }
+                    else
+                    {
+                        if (conn.Execute("UPDATE valuemap SET name = @Name WHERE id = @Id", new { map.Name, map.Id }, ta) == 0)
+                        {
+                            throw new KeyNotFoundException($"Mapping table {map.Id} was not found.");
+                        }
+
+                        conn.Execute("DELETE FROM valuemapentry WHERE valuemapid = @id", new { id }, ta);
+                    }
+
+                    for (var sort = 0; sort < map.Entries.Count; sort++)
+                    {
+                        var entry = map.Entries[sort];
+                        conn.Execute(
+                            "INSERT INTO valuemapentry (valuemapid, sort, fromvalue, tovalue, display, color) " +
+                            "VALUES (@id, @sort, @From, @To, @Display, @Color)",
+                            new { id, sort, entry.From, entry.To, entry.Display, entry.Color },
+                            ta);
+                    }
+
+                    ta.Commit();
+                    return id;
+                }
+            }
+        }
+
+        public void ValueMapDelete(int id)
+        {
+            using (IDbConnection conn = GetConnection())
+            {
+                using (IDbTransaction ta = conn.BeginTransaction())
+                {
+                    if (conn.ExecuteScalar<int?>("SELECT id FROM valuemap WHERE id = @id FOR UPDATE", new { id }, ta) == null)
+                    {
+                        throw new KeyNotFoundException($"Mapping table {id} was not found.");
+                    }
+
+                    var used = conn.ExecuteScalar<int>(
+                        "SELECT COUNT(*) FROM datatag WHERE valuemapid = @id AND isdeleted = 0", new { id }, ta);
+                    if (used > 0)
+                    {
+                        throw new InvalidOperationException(
+                            used == 1
+                                ? "The mapping table is used by 1 data tag and cannot be deleted."
+                                : $"The mapping table is used by {used} data tags and cannot be deleted.");
+                    }
+
+                    // Deleted data tags that wait for their removal may still name the table
+                    conn.Execute("UPDATE datatag SET valuemapid = NULL WHERE valuemapid = @id", new { id }, ta);
+                    conn.Execute("DELETE FROM valuemap WHERE id = @id", new { id }, ta);
+                    ta.Commit();
+                }
+            }
+        }
+
+        public List<(int TagId, int ValueMapId)> DataTagValueMapsGet(IReadOnlyCollection<int> tagIds = null)
+        {
+            using (IDbConnection conn = GetConnection())
+            {
+                var sql = "SELECT id, valuemapid FROM datatag WHERE valuemapid IS NOT NULL AND isdeleted = 0";
+                if (tagIds != null)
+                {
+                    sql += " AND id = ANY(@ids)";
+                }
+
+                return conn.Query<(int TagId, int ValueMapId)>(sql + " ORDER BY id", new { ids = tagIds?.ToArray() }).ToList();
+            }
+        }
+
+        public int DataTagsSetValueMap(int dataSourceId, IReadOnlyCollection<int> tagIds, int? valueMapId)
+        {
+            using (IDbConnection conn = GetConnection())
+            {
+                using (IDbTransaction ta = conn.BeginTransaction())
+                {
+                    // Holds the table against a delete until the data tags name it
+                    if (valueMapId.HasValue && conn.ExecuteScalar<int?>(
+                            "SELECT id FROM valuemap WHERE id = @id FOR SHARE", new { id = valueMapId.Value }, ta) == null)
+                    {
+                        throw new KeyNotFoundException($"Mapping table {valueMapId} was not found.");
+                    }
+
+                    var changed = conn.Execute(
+                        "UPDATE datatag SET valuemapid = @valueMapId " +
+                        "WHERE datasourceid = @dataSourceId AND isdeleted = 0 AND id = ANY(@ids)",
+                        new { valueMapId, dataSourceId, ids = tagIds.ToArray() },
+                        ta);
+                    ta.Commit();
+                    return changed;
+                }
+            }
+        }
+        #endregion
+
         #endregion
     }
 }

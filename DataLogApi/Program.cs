@@ -148,6 +148,7 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddSingleton<DataSourceAppService>();
 builder.Services.AddSingleton<DataTagAppService>();
 builder.Services.AddSingleton<ChartAppService>();
+builder.Services.AddSingleton<ValueMapAppService>();
 builder.Services.AddSingleton<OpcUaBrowseAppService>();
 builder.Services.AddSingleton<OpcUaXmlImportAppService>();
 builder.Services.AddSingleton<TelegrafConfigAppService>();
