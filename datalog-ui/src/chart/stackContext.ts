@@ -35,6 +35,7 @@ export interface StackContext {
   cache: Map<number, { key: string; data: PlotPoints; at: number }>;
   canStartDrag: (plot: uPlot, clientX: number, pointer: "mouse" | "touch") => boolean;
   onMeasureMove: () => void;
-  register: (key: string, controller: PlotController, element: HTMLElement) => void;
+  /** Without an element the plot counts as in view all the time: the chart with all data tags in one plot. */
+  register: (key: string, controller: PlotController, element: HTMLElement | null) => void;
   unregister: (key: string) => void;
 }

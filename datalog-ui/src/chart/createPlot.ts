@@ -65,7 +65,7 @@ export function toAlignedData(data: PlotPoints, xMin: number, xMax: number): uPl
 /** The y range of a bool plot, so the lines at 0 and 1 do not lie on its edges. */
 export const BOOL_Y_RANGE: readonly [number, number] = [-0.1, 1.1];
 
-function computeYRange(
+export function computeYRange(
   isBool: boolean,
   dataMin: number | null,
   dataMax: number | null
@@ -102,7 +102,55 @@ export interface TagPlotOptions {
   canStartDrag?: (plot: uPlot, clientX: number, pointer: "mouse" | "touch") => boolean;
   /** The entries of the mapping table of the data tag: the plot shows a state trail instead of the line. */
   valueMap?: readonly ValueMapEntry[] | null;
+  /** The label with the value and the time at the crosshair (default). */
+  liveLabel?: boolean;
+  /**
+   * The y axes of a plot that draws its lines itself (the chart with all data tags in one plot); the plot then has
+   * no points of its own. The first one is the y axis of the plot, the others stand left of it while they are shown.
+   */
+  yAxes?: readonly PlotYAxis[];
   extraPlugins?: uPlot.Plugin[];
+}
+
+/** A y axis of a plot that draws its lines itself, with its own scale. */
+export interface PlotYAxis {
+  range: (plot: uPlot) => [number, number];
+  /** False for a value that gets no label and no grid line. */
+  tick: (value: number) => boolean;
+}
+
+/** The key of the scale of a y axis of `yAxes`: "y" for the first one, as in every plot. */
+export function yScaleKey(index: number): string {
+  return index === 0 ? "y" : `y${index + 1}`;
+}
+
+/** The width of each y axis of `yAxes`: narrower than the one of a plot of its own, so four of them leave room for the lines. */
+export const MULTI_Y_AXIS_WIDTH = 58;
+
+/**
+ * Shows the y axes of `yAxes` that are in use and hides the others; the grid lines follow the first one shown. The
+ * plot area takes the width they leave.
+ */
+export function setShownYAxes(plot: uPlot, shown: readonly boolean[]): void {
+  let changed = false;
+  let grid = true;
+  shown.forEach((show, index) => {
+    const axis = plot.axes[index + 1];
+    if (!axis) {
+      return;
+    }
+    const showGrid = show && grid;
+    grid &&= !show;
+    if (axis.show !== show || axis.grid!.show !== showGrid) {
+      axis.show = show;
+      axis.grid!.show = showGrid;
+      changed = true;
+    }
+  });
+  if (changed) {
+    // Lays out the axes again, which a redraw alone does not do for an axis that was hidden
+    plot.setSize({ width: plot.width, height: plot.height });
+  }
 }
 
 export function createTagPlot(options: TagPlotOptions): uPlot {
@@ -122,6 +170,10 @@ export function createTagPlot(options: TagPlotOptions): uPlot {
   // A state trail draws its band itself (stateTrailPlugin), the line stays out of sight
   const stroke = () => (valueMap ? "transparent" : yState.stale ? chartColors().staleLine : chartColors().line);
   const fill = isBool && !valueMap ? () => (yState.stale ? chartColors().staleFill : chartColors().boolFill) : undefined;
+  const yAxes = options.yAxes ?? [];
+  const yTick = yAxes[0]?.tick;
+  const tickFilter = (tick: ((value: number) => boolean) | undefined) =>
+    tick ? { filter: (_self: uPlot, splits: number[]) => splits.map((value) => (tick(value) ? value : null)) } : {};
 
   const plot = new uPlot(
     {
@@ -159,10 +211,10 @@ export function createTagPlot(options: TagPlotOptions): uPlot {
         {
           font: AXIS_FONT,
           stroke: () => chartColors().axisText,
-          grid: { show: !valueMap, stroke: () => chartColors().grid },
+          grid: { show: !valueMap, stroke: () => chartColors().grid, ...tickFilter(yTick) },
           ticks: { show: false },
           values: (_self, ticks) => ticks.map((rawValue) => {
-            if (valueMap) {
+            if (valueMap || (yTick && !yTick(rawValue))) {
               return "";
             }
             if (isBool) {
@@ -173,9 +225,20 @@ export function createTagPlot(options: TagPlotOptions): uPlot {
             }
             return formatChartValue(rawValue, false);
           }),
-          size: Y_AXIS_WIDTH,
+          size: yAxes.length ? MULTI_Y_AXIS_WIDTH : Y_AXIS_WIDTH,
           border: { show: true, stroke: () => chartColors().yBorder, width: 1 }
-        }
+        },
+        ...yAxes.slice(1).map((axis, index): uPlot.Axis => ({
+          scale: yScaleKey(index + 1),
+          // uPlot sets up only the axes that are shown when the plot is built; setShownYAxes hides those not in use
+          font: AXIS_FONT,
+          stroke: () => chartColors().axisText,
+          grid: { show: false, stroke: () => chartColors().grid, ...tickFilter(axis.tick) },
+          ticks: { show: false },
+          values: (_self, ticks) => ticks.map((rawValue) => (axis.tick(rawValue) ? formatChartValue(rawValue, false) : "")),
+          size: MULTI_Y_AXIS_WIDTH,
+          border: { show: true, stroke: () => chartColors().yBorder, width: 1 }
+        }))
       ],
       scales: {
         x: {
@@ -185,7 +248,10 @@ export function createTagPlot(options: TagPlotOptions): uPlot {
           max: xMax
         },
         y: {
-          range(_plot, dataMin, dataMax) {
+          range(self, dataMin, dataMax) {
+            if (yAxes[0]) {
+              return yAxes[0].range(self);
+            }
             if (yState.locked && yState.last) {
               return yState.last;
             }
@@ -193,7 +259,10 @@ export function createTagPlot(options: TagPlotOptions): uPlot {
             yState.last = next;
             return next;
           }
-        }
+        },
+        ...Object.fromEntries(
+          yAxes.slice(1).map((axis, index) => [yScaleKey(index + 1), { range: (self: uPlot) => axis.range(self) }])
+        )
       },
       select: { show: false, left: 0, top: 0, width: 0, height: 0 },
       cursor: {
@@ -221,8 +290,9 @@ export function createTagPlot(options: TagPlotOptions): uPlot {
         }),
         ...(valueMap ? [stateTrailPlugin(valueMap, () => yState.stale)] : []),
         ...(options.hoverLabel === false ? [] : [hoverLabelPlugin(seriesName, valueText)]),
-        cursorTimePlugin(valueText),
-        axisBadgesPlugin(syncKey != null, valueMap == null),
+        ...(options.liveLabel === false ? [] : [cursorTimePlugin(valueText)]),
+        // With several y axes a height in the plot has no single value
+        axisBadgesPlugin(syncKey != null, valueMap == null && yAxes.length === 0),
         nowLinePlugin(),
         themePlugin(),
         ...(options.extraPlugins ?? []),

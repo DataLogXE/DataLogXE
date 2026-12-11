@@ -25,6 +25,8 @@ const TREE_EXPANDED_KEY = "chartTreeExpanded";
 const LIVE_LABELS_KEY = "chartLiveLabels";
 const AXIS_BADGES_KEY = "chartAxisBadges";
 const MEASURE_TIMES_KEY = "chartMeasureTimes";
+const COMBINED_KEY = "chartCombined";
+const TAG_AXES_KEY = "chartTagAxes";
 
 function read(storage: () => Storage, key: string): string | null {
   try {
@@ -144,4 +146,44 @@ export function readMeasureTimes(): [number | null, number | null] {
 
 export function writeMeasureTimes(times: readonly [number | null, number | null]) {
   write(local, MEASURE_TIMES_KEY, times[0] == null && times[1] == null ? null : JSON.stringify(times));
+}
+
+/** Whether a chart draws all its data tags in one plot instead of one plot per data tag below each other. */
+export function readChartCombined(): boolean {
+  return read(local, COMBINED_KEY) === "1";
+}
+
+export function writeChartCombined(combined: boolean) {
+  write(local, COMBINED_KEY, combined ? "1" : "0");
+}
+
+/**
+ * The y axis of each data tag in the chart with all data tags in one plot, from 0 for Y1, by the id of the data tag.
+ * Only data tags on another axis than Y1 are kept. A data tag keeps its axis in every chart, since its range of
+ * values is the same in all of them.
+ */
+export function readTagAxes(): Map<number, number> {
+  try {
+    const saved = JSON.parse(read(local, TAG_AXES_KEY) ?? "{}") as unknown;
+    if (saved && typeof saved === "object") {
+      return new Map(
+        Object.entries(saved)
+          .map(([tagId, axis]) => [Number(tagId), axis] as const)
+          .filter((entry): entry is [number, number] => Number.isInteger(entry[0]) && Number.isInteger(entry[1]) && (entry[1] as number) > 0)
+      );
+    }
+  } catch {
+    // Unreadable axes mean that every data tag is on Y1
+  }
+  return new Map();
+}
+
+export function writeTagAxis(tagId: number, axis: number) {
+  const axes = readTagAxes();
+  if (axis > 0) {
+    axes.set(tagId, axis);
+  } else {
+    axes.delete(tagId);
+  }
+  write(local, TAG_AXES_KEY, axes.size ? JSON.stringify(Object.fromEntries(axes)) : null);
 }

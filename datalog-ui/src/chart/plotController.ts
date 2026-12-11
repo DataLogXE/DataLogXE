@@ -78,6 +78,21 @@ export interface PlotControllerOptions {
   onData?: (key: string, data: PlotPoints, at: number) => void;
   /** Points loaded before for the same tag, drawn until the next load. */
   initial?: { key: string; data: PlotPoints; at: number };
+  /**
+   * The plot of the chart that draws all its data tags in one plot. The controller then builds no plot of its own:
+   * it loads the points as always and tells the view when they or their state changed.
+   */
+  view?: PlotView;
+}
+
+/** A plot shared by several controllers, which draws their points itself (`drawnData`, `state`). */
+export interface PlotView {
+  plot: () => uPlot | null;
+  setRange: (min: number, max: number) => void;
+  /** The drawn points changed: the y axis fits them again. */
+  dataChanged: () => void;
+  /** Draws again with the same points, for a changed state or the measuring cursors. */
+  redraw: () => void;
 }
 
 export type PlotController = ReturnType<typeof createPlotController>;
@@ -183,6 +198,10 @@ export function createPlotController(options: PlotControllerOptions) {
 
   // Gray the line while new points load, since the drawn ones no longer match the range, and while it is a preview
   function syncStale() {
+    if (options.view) {
+      options.view.redraw();
+      return;
+    }
     if (plot) {
       setPlotStale(plot, state.fetching || !!drawn?.preview);
     }
@@ -249,6 +268,10 @@ export function createPlotController(options: PlotControllerOptions) {
   }
 
   function destroyPlot() {
+    // The plot of a view and its element belong to the view
+    if (options.view) {
+      return;
+    }
     plot?.destroy();
     plot = null;
     plotIsBool = null;
@@ -268,7 +291,7 @@ export function createPlotController(options: PlotControllerOptions) {
     if (known) {
       state.isBool = isBool;
     }
-    if (stopped || (plot && plotIsBool === isBool)) {
+    if (options.view || stopped || (plot && plotIsBool === isBool)) {
       return;
     }
     destroyPlot();
@@ -290,6 +313,10 @@ export function createPlotController(options: PlotControllerOptions) {
   }
 
   function draw(points: PlotPoints) {
+    if (options.view) {
+      options.view.dataChanged();
+      return;
+    }
     if (!plot) {
       return;
     }
@@ -477,7 +504,7 @@ export function createPlotController(options: PlotControllerOptions) {
       return drawn?.points ?? data;
     },
     get plot() {
-      return plot;
+      return options.view ? options.view.plot() : plot;
     },
     /** The range and width of the drawn points, empty before the first load. */
     get loadedKey() {
@@ -498,6 +525,7 @@ export function createPlotController(options: PlotControllerOptions) {
      */
     fetch,
     setRange(min: number, max: number) {
+      options.view?.setRange(min, max);
       plot?.batch(() => {
         plot?.setScale("x", { min, max });
       });
@@ -515,6 +543,7 @@ export function createPlotController(options: PlotControllerOptions) {
     },
     resize,
     redraw() {
+      options.view?.redraw();
       plot?.redraw(false, false);
     },
     destroy() {

@@ -34,6 +34,11 @@ export const theme = ref<Theme>(resolve(themePreference.value));
 /** The colors of the canvas of the plots; the cursors match --measure-x1/-x2/-dx of style.css. */
 export interface ChartColors {
   line: string;
+  /**
+   * The lines of a chart that draws all its data tags in one plot, in the order of the data tags. The order keeps
+   * neighbours apart for color vision deficiencies as well; after the last color the first follows with a dashed line.
+   */
+  series: readonly string[];
   boolFill: string;
   staleLine: string;
   staleFill: string;
@@ -61,6 +66,7 @@ export interface ChartColors {
 // style.css; the cursors and the span match --measure-x1/-x2/-dx and carry white labels
 const LIGHT_CHART: ChartColors = {
   line: "#1b4fae",
+  series: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
   boolFill: "rgba(27,79,174,0.32)",
   staleLine: "#b4bdc8",
   staleFill: "rgba(180,189,200,0.25)",
@@ -81,6 +87,7 @@ const LIGHT_CHART: ChartColors = {
 
 const DARK_CHART: ChartColors = {
   line: "#4db0f5",
+  series: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"],
   boolFill: "rgba(77,176,245,0.3)",
   staleLine: "#414958",
   staleFill: "rgba(65,73,88,0.3)",

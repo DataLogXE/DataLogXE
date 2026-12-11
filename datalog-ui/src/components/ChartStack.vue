@@ -27,6 +27,22 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
     >
       <template #leading>
         <slot name="toolbar-leading" />
+        <button
+          class="btn secondary btn-sm btn-icon chart-measure-btn is-live chart-combined-toggle"
+          :class="{ active: combined }"
+          type="button"
+          :aria-pressed="combined"
+          aria-label="All data tags in one plot"
+          :data-hint="combined ? 'Show one plot per data tag' : 'Show all data tags in one plot'"
+          @click="toggleCombined"
+        >
+          <!-- The axes of one plot with two lines in it -->
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2 1.5v12.5h12.5" />
+            <path d="M5 10.5l3-4.5 2.5 2 3-4.5" />
+            <path d="M5 5.5l3 4.5 2.5-1.5 3 2" opacity="0.55" />
+          </svg>
+        </button>
       </template>
       <template #tools>
         <ChartMeasureButtons
@@ -50,8 +66,18 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
       @scroll.passive="updateSpanRow"
       @wheel="onStackWheel"
     >
+      <ChartCombinedPlot
+        v-if="combined"
+        ref="combinedRef"
+        :key="loadId"
+        :rows="rows"
+        :width="plotWidth"
+        :height="availableHeight"
+        :measure-times="measureTimes"
+        :ctx="ctx"
+      />
       <ChartStackPlot
-        v-for="row in rows"
+        v-for="row in combined ? [] : rows"
         :key="row.key"
         :row-key="row.key"
         :show-span="row.key === spanKey"
@@ -109,6 +135,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { computed, markRaw, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import type uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
+import ChartCombinedPlot from "./ChartCombinedPlot.vue";
 import ChartMeasureButtons from "./ChartMeasureButtons.vue";
 import ChartPlotMenu from "./ChartPlotMenu.vue";
 import ChartStackPlot from "./ChartStackPlot.vue";
@@ -118,7 +145,7 @@ import ChartExportDialog from "./ChartExportDialog.vue";
 import ChartToolbar from "./ChartToolbar.vue";
 import { HIDDEN_X_AXIS_HEIGHT, PLOT_PAD_TOP, X_AXIS_HEIGHT } from "../chart/bounds";
 import { wheelDeltaPx } from "../chart/dragAndZoom";
-import { readChartRange, writeChartRange } from "../chart/chartStorage";
+import { readChartCombined, readChartRange, writeChartCombined, writeChartRange } from "../chart/chartStorage";
 import { createFetchQueue } from "../chart/fetchQueue";
 import { spanArrowTop } from "../chart/measureCursors";
 import { TRAIL_AREA_PX } from "../chart/stateTrail";
@@ -163,6 +190,9 @@ const MAX_NUMBER_AREA = 380;
 type Row = { key: string; plot: ChartPlot; showXAxis: boolean };
 
 const scrollRef = ref<HTMLElement | null>(null);
+// All data tags in one plot instead of one plot per data tag below each other; the choice holds for every chart
+const combined = ref(readChartCombined());
+const combinedRef = ref<InstanceType<typeof ChartCombinedPlot> | null>(null);
 const plotWidth = ref(800);
 const availableHeight = ref(600);
 // The plot with the arrow and the badge dX: the first one whose upper edge is in view
@@ -207,6 +237,12 @@ const { measure, measureTimes, toggleCursor, placeCursor, clearCursors, onMeasur
 const { liveLabels, toggleLiveLabels, onKey: onLiveLabelsKey } = useLiveLabels();
 const { axisBadges, toggleAxisBadges } = useAxisBadges();
 const wheelZoom = createWheelZoom(range, () => scrollRef.value?.querySelector<HTMLElement>(".u-over"));
+
+function toggleCombined() {
+  combined.value = !combined.value;
+  writeChartCombined(combined.value);
+  plotMenu.value = null;
+}
 
 // X axis labels on the first plot, every fourth and the last, as in DataLogXE2
 function showXAxis(index: number, count: number): boolean {
@@ -394,8 +430,14 @@ const ctx: StackContext = markRaw({
   cache,
   canStartDrag,
   onMeasureMove,
-  register(key: string, controller: PlotController, element: HTMLElement) {
+  register(key: string, controller: PlotController, element: HTMLElement | null) {
     controllers.set(key, controller);
+    if (!element) {
+      // In view all the time; it loads once the stack is measured, which gives the width of its points
+      visible.add(key);
+      void nextTick(() => loadInView(key));
+      return;
+    }
     elements.set(key, element);
     keyByElement.set(element, key);
     io?.observe(element);
@@ -420,7 +462,8 @@ function plotTitle(plot: ChartPlot): string {
 // statistics between the cursors. The menu remembers the time at the click for the cursors.
 function onContextMenu(event: MouseEvent) {
   const item = plotAreaOfContextMenu(event)?.closest(".chart-stack-item");
-  const rowKey = item ? keyByElement.get(item) : undefined;
+  // In the plot with all data tags the menu is that of the line next to the mouse, else of the first one
+  const rowKey = !item ? undefined : combined.value ? combinedRowKey() : keyByElement.get(item);
   const plot = rowKey ? controllers.get(rowKey)?.plot : null;
   if (rowKey && plot) {
     event.preventDefault();
@@ -443,8 +486,19 @@ function openStatistics() {
     : { plot, x1: range.min, x2: range.max, viewport: true };
 }
 
+function combinedRowKey(): string | undefined {
+  return combinedRef.value?.nearKey() ?? rows.value[0]?.key;
+}
+
 // The key S opens the statistics of the plot under the mouse between X1 and X2, or over the visible range
 function openStatisticsOfPlot(uplot: uPlot, x1: number, x2: number, viewport: boolean) {
+  if (combined.value) {
+    const plot = rows.value.find((row) => row.key === combinedRowKey())?.plot;
+    if (plot) {
+      statistics.value = { plot, x1, x2, viewport };
+    }
+    return;
+  }
   for (const [rowKey, controller] of controllers) {
     if (controller.plot === uplot) {
       const plot = rows.value.find((row) => row.key === rowKey)?.plot;

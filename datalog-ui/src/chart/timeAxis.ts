@@ -19,7 +19,8 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 import { chartTimeTickSample } from "../format";
 
 /** The font of the axis labels: the font of the page in the small size of the charts (--chart-font-small) */
-export const AXIS_FONT = '11px "Segoe UI", system-ui, sans-serif';
+export const AXIS_FONT_FAMILY = '"Segoe UI", system-ui, sans-serif';
+export const AXIS_FONT = `11px ${AXIS_FONT_FAMILY}`;
 // The least space between two ticks, and the least free space between two labels
 const MIN_TICK_SPACE_PX = 60;
 const LABEL_GAP_PX = 24;
