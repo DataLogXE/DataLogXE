@@ -18,63 +18,86 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 :root {
   color-scheme: light;
-  --bg: #eef1f4;
+  /* Light: cool porcelain neutrals of one hue, white cards, one cobalt accent. Every text color reaches WCAG AA
+     (4.5:1) on the surfaces it is used on; the state colors share one lightness, so none of them shouts. */
+  --bg: #f2f4f7;
   --surface: #ffffff;
-  --sidebar: #15202b;
-  --sidebar-text: #d7e0ea;
-  --sidebar-muted: #8ea0b3;
-  --accent: #1d6fbf;
-  --accent-hover: #155a9c;
-  --danger: #c0392b;
-  --ok: #1e8449;
-  --warn: #b9770e;
-  --text: #1b242c;
-  --muted: #5d6d7e;
-  --border: #d5dde5;
-  --shadow: none;
-  --overlay-shadow: 0 2px 8px rgba(21, 32, 43, 0.16);
+  --sidebar: #fafbfc;
+  --sidebar-text: #2a3441;
+  --sidebar-muted: #637082;
+  --sidebar-border: #dde2e9;
+  --sidebar-line: #d6dce4;
+  --sidebar-hover: rgba(23, 32, 43, 0.06);
+  --sidebar-hover-text: #17202b;
+  --sidebar-active: #e4eefc;
+  --sidebar-active-text: #174eb0;
+  --sidebar-menu: #ffffff;
+  --sidebar-avatar: #e4e9ef;
+  --sidebar-avatar-text: #2a3441;
+  --accent: #1d5fd3;
+  --accent-hover: #174eb0;
+  /* Filled controls with white text; in dark the fill is deeper than the accent of links and icons */
+  --accent-fill: #1d5fd3;
+  --accent-fill-hover: #174eb0;
+  --on-accent: #ffffff;
+  --accent-tint-faint: rgba(29, 95, 211, 0.07);
+  --accent-tint: rgba(29, 95, 211, 0.11);
+  --accent-tint-strong: rgba(29, 95, 211, 0.3);
+  --accent-tint-solid: rgba(29, 95, 211, 0.55);
+  --danger: #c8322b;
+  --danger-fill: #c8322b;
+  --ok: #1a7f4b;
+  --warn: #a86007;
+  --text: #17202b;
+  --muted: #556171;
+  --border: #d6dce4;
+  --shadow: 0 1px 2px rgba(23, 32, 43, 0.05);
+  --overlay-shadow: 0 4px 16px rgba(23, 32, 43, 0.14), 0 1px 3px rgba(23, 32, 43, 0.08);
+  --knob: #ffffff;
+  --knob-shadow: 0 1px 2px rgba(23, 32, 43, 0.2);
   --radius: 8px;
-  --measure-x1: #ab4e52;
-  --measure-x2: #436b95;
-  /* Ridgway: Cossack green (125), the badge dX between the cursors */
-  --measure-dx: #4a5d23;
+  /* The cursors of the measurement: burnt orange and violet, the badge dX between them green; white text on each */
+  --measure-x1: #b5541c;
+  --measure-x2: #7a3fb0;
+  --measure-dx: #1f7a4f;
   /* Surfaces and states; dark values under :root[data-theme="dark"] */
-  --surface-alt: #f8fafc;
-  --surface-disabled: #f3f6f8;
-  --control: #e8eef4;
-  --control-hover: #dce6ef;
-  --row-hover: #f4f8fc;
-  --row-selected: #e8f1fb;
-  --divider: #dde4eb;
-  --border-subtle: #eef2f6;
-  --neutral-bg: #eef2f5;
-  --neutral-strong: #c5d0db;
-  --neutral-strong-text: #3e4d5c;
-  --faint: #8b9aab;
-  --slate: #64748b;
-  --strong-bg: #3e4d5c;
-  --strongest-bg: #1b242c;
+  --surface-alt: #f7f9fb;
+  --surface-disabled: #f1f3f6;
+  --control: #e9edf2;
+  --control-hover: #dbe1e9;
+  --row-hover: #f3f6fa;
+  --row-selected: #e4eefc;
+  --divider: #e1e6ec;
+  --border-subtle: #edf0f4;
+  --neutral-bg: #eceff3;
+  --neutral-strong: #c3cad4;
+  --neutral-strong-text: #364250;
+  --faint: #6a7684;
+  --slate: #5f6b7b;
+  --strong-bg: #3c4858;
+  --strongest-bg: #17202b;
+  --on-strong: #ffffff;
   --label-bg: #ffffffdd;
-  --glass: rgba(236, 239, 242, 0.92);
-  --veil: rgba(238, 241, 244, 0.72);
-  --dim: rgba(21, 32, 43, 0.4);
+  --glass: rgba(242, 244, 247, 0.92);
+  --veil: rgba(242, 244, 247, 0.72);
+  --dim: rgba(23, 32, 43, 0.4);
   --dialog-bg: var(--surface);
   --dialog-border: var(--border);
-  --hover-tint: rgba(21, 32, 43, 0.06);
-  --hover-tint-strong: rgba(62, 77, 92, 0.2);
-  --ok-bg: #e8f8f0;
-  --ok-bg-strong: #c8ecd8;
-  --ok-bar: #a8d9b8;
-  --ok-text: #146c3c;
-  --warn-bg: #fef5e7;
-  --warn-text: #8a5a0a;
+  --hover-tint: rgba(23, 32, 43, 0.06);
+  --hover-tint-strong: rgba(60, 72, 88, 0.2);
+  --ok-bg: #e6f5ec;
+  --ok-bg-strong: #c5e8d3;
+  --ok-bar: #9fd4b4;
+  --ok-text: #116239;
+  --warn-bg: #fdf3e1;
+  --warn-text: #86500a;
   --danger-bg: #fdecea;
-  --danger-bg-strong: #f6c9c4;
-  --danger-bar: #e7a39c;
-  --danger-text: #922b21;
-  --info-bg: #eef6ff;
-  --info-text: #155a9c;
-  --tooltip-bg: #1b242c;
+  --danger-bg-strong: #f8d3cf;
+  --danger-bar: #e59f99;
+  --danger-text: #9c241f;
+  --info-bg: #e9f1fd;
+  --info-text: #174eb0;
+  --tooltip-bg: #1f2935;
   --radius-field: 3px;
   --control-size: 1.75rem;
   --icon-size: 14px;
@@ -95,62 +118,84 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 }
 
 :root[data-theme="dark"] {
-  /* Calmer than black and white: the page nearly black with a blue tint, the cards a little lighter with a border,
-     the tints of the states mixed from the state colors on the card color, the cursors muted the same way */
+  /* Dark: graphite, not black. The page a cool charcoal, the cards one step lighter with a border, the sidebar
+     between the two. The neutrals share the hue of the light theme; the accent and the state colors are the same
+     hues lifted for a dark ground, their tints mixed on the card color. */
   color-scheme: dark;
-  --bg: #07070e;
-  --surface: #1a1a2a;
-  --sidebar: #1a1a2a;
-  --sidebar-text: #d5d5dd;
-  --sidebar-muted: #828294;
-  --accent: #00a3ff;
-  --accent-hover: #00c9ff;
-  --danger: #f95f53;
-  --ok: #2fa74d;
-  --warn: #ffb94a;
-  --text: #d5d5dd;
-  --muted: #9e9ead;
-  --border: #333346;
-  --overlay-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
-  --measure-x1: #b36a34;
-  --measure-x2: #8f42a7;
-  --measure-dx: #077e52;
-  --surface-alt: #212133;
-  --surface-disabled: #141422;
-  --control: #333346;
-  --control-hover: #4d4d60;
-  --row-hover: #262637;
-  --row-selected: #162f4a;
-  --divider: #2c2c3e;
-  --border-subtle: #232334;
-  --neutral-bg: #262637;
-  --neutral-strong: #4d4d60;
-  --neutral-strong-text: #d5d5dd;
-  --faint: #68687b;
-  --slate: #9e9ead;
-  --strong-bg: #4d4d60;
-  --strongest-bg: #68687b;
-  --label-bg: #1a1a2add;
-  --glass: rgba(26, 26, 42, 0.92);
-  --veil: rgba(7, 7, 14, 0.7);
-  --dim: rgba(7, 7, 14, 0.7);
-  --dialog-bg: #1a1a2a;
-  --dialog-border: #4d4d60;
-  --hover-tint: rgba(241, 241, 243, 0.08);
-  --hover-tint-strong: rgba(241, 241, 243, 0.15);
-  --ok-bg: #142f24;
-  --ok-bg-strong: #18432c;
-  --ok-bar: #006f49;
-  --ok-text: #67d74e;
-  --warn-bg: #3a2f22;
-  --warn-text: #ffd255;
-  --danger-bg: #2f1f29;
-  --danger-bg-strong: #4a2233;
-  --danger-bar: #bf3d5e;
-  --danger-text: #ff8564;
-  --info-bg: #102d48;
-  --info-text: #6bdfff;
-  --tooltip-bg: #333346;
+  --bg: #181b21;
+  --surface: #21252d;
+  --sidebar: #1c2027;
+  --sidebar-text: #d3d9e1;
+  --sidebar-muted: #8a94a3;
+  --sidebar-border: #2a2f38;
+  --sidebar-line: #363d49;
+  --sidebar-hover: rgba(255, 255, 255, 0.06);
+  --sidebar-hover-text: #ffffff;
+  --sidebar-active: rgba(98, 166, 255, 0.16);
+  --sidebar-active-text: #ffffff;
+  --sidebar-menu: #272c35;
+  --sidebar-avatar: #363d49;
+  --sidebar-avatar-text: #e3e7ed;
+  --accent: #62a6ff;
+  --accent-hover: #8cbeff;
+  --accent-fill: #2868d4;
+  --accent-fill-hover: #2f72e0;
+  --on-accent: #ffffff;
+  --accent-tint-faint: rgba(98, 166, 255, 0.08);
+  --accent-tint: rgba(98, 166, 255, 0.14);
+  --accent-tint-strong: rgba(98, 166, 255, 0.32);
+  --accent-tint-solid: rgba(98, 166, 255, 0.58);
+  --danger: #f4776d;
+  --danger-fill: #cc3b37;
+  --ok: #3fb56b;
+  --warn: #e5a93b;
+  --text: #e3e7ed;
+  --muted: #a6afbc;
+  --border: #363d49;
+  --shadow: none;
+  --overlay-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --knob: #ffffff;
+  --knob-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --measure-x1: #b0622a;
+  --measure-x2: #8a4fc0;
+  --measure-dx: #1c7f55;
+  --surface-alt: #272c35;
+  --surface-disabled: #1c2027;
+  --control: #2f3541;
+  --control-hover: #3b4350;
+  --row-hover: #282d37;
+  --row-selected: #1f3354;
+  --divider: #2d333d;
+  --border-subtle: #282d36;
+  --neutral-bg: #2b313b;
+  --neutral-strong: #4a5362;
+  --neutral-strong-text: #e3e7ed;
+  --faint: #838d9c;
+  --slate: #a6afbc;
+  --strong-bg: #4a5362;
+  --strongest-bg: #667284;
+  --on-strong: #ffffff;
+  --label-bg: #21252ddd;
+  --glass: rgba(33, 37, 45, 0.92);
+  --veil: rgba(24, 27, 33, 0.72);
+  --dim: rgba(10, 12, 16, 0.62);
+  --dialog-bg: #242931;
+  --dialog-border: #414958;
+  --hover-tint: rgba(227, 231, 237, 0.08);
+  --hover-tint-strong: rgba(227, 231, 237, 0.15);
+  --ok-bg: #1b3326;
+  --ok-bg-strong: #1f4630;
+  --ok-bar: #2a7a4b;
+  --ok-text: #74d897;
+  --warn-bg: #372d18;
+  --warn-text: #f1c469;
+  --danger-bg: #3b2224;
+  --danger-bg-strong: #4d2729;
+  --danger-bar: #b84a47;
+  --danger-text: #ff9d92;
+  --info-bg: #1b2f4b;
+  --info-text: #8fc1ff;
+  --tooltip-bg: #3b4350;
 }
 
 * {
@@ -233,7 +278,7 @@ h6 {
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  border-right: 1px solid rgba(255, 255, 255, 0.04);
+  border-right: 1px solid var(--sidebar-border);
 }
 
 .brand {
@@ -253,8 +298,8 @@ h6 {
   border-radius: var(--radius);
   display: grid;
   place-items: center;
-  background: var(--accent);
-  color: white;
+  background: var(--accent-fill);
+  color: var(--on-accent);
   font-size: var(--font-ui);
   letter-spacing: 0.02em;
 }
@@ -305,13 +350,13 @@ h6 {
 
 .nav-link:hover,
 .collapse-btn:hover {
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
+  background: var(--sidebar-hover);
+  color: var(--sidebar-hover-text);
 }
 
 .nav-link.is-active {
-  background: rgba(43, 141, 255, 0.18);
-  color: #fff;
+  background: var(--sidebar-active);
+  color: var(--sidebar-active-text);
 }
 
 .nav-icon {
@@ -348,7 +393,7 @@ h6 {
   gap: 0.15rem;
   margin: 0 0 0.15rem 1.85rem;
   padding-left: 0.7rem;
-  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 1px solid var(--sidebar-line);
 }
 
 .nav-sub-slot.is-rail {
@@ -381,7 +426,7 @@ h6 {
   margin: 0 auto;
   padding: 0.05rem 0 0.05rem 0.4rem;
   border: 0;
-  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 1px solid var(--sidebar-line);
 }
 
 .nav-sublink {
@@ -419,13 +464,13 @@ h6 {
 }
 
 .nav-sublink:hover {
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
+  background: var(--sidebar-hover);
+  color: var(--sidebar-hover-text);
 }
 
 .nav-sublink.is-active {
-  background: rgba(43, 141, 255, 0.18);
-  color: #fff;
+  background: var(--sidebar-active);
+  color: var(--sidebar-active-text);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -921,7 +966,7 @@ a.dash-source-row:hover { background: var(--row-hover); }
 
 .settings-nav-link.router-link-active,
 .settings-nav-link.is-active {
-  background: rgba(29, 111, 191, 0.12);
+  background: var(--accent-tint);
   color: var(--accent);
   font-weight: 650;
 }
@@ -1138,7 +1183,7 @@ th {
   padding: 0.3rem 0.55rem;
   border-radius: 6px;
   background: var(--tooltip-bg);
-  color: #ffffff;
+  color: var(--on-strong);
   font-size: var(--font-label);
   line-height: 1.3;
   /* Long names without spaces, like data tags, wrap instead of running out of the tooltip */
@@ -1175,7 +1220,7 @@ th {
 }
 
 .source-col-options .icon-btn[aria-expanded="true"] {
-  background: rgba(29, 111, 191, 0.1);
+  background: var(--accent-tint);
   color: var(--accent);
 }
 
@@ -1366,15 +1411,15 @@ th {
   border: 0;
   border-radius: var(--radius);
   padding: 0 0.75rem;
-  background: var(--accent);
-  color: white;
+  background: var(--accent-fill);
+  color: var(--on-accent);
   font-size: var(--font-ui);
   line-height: 1;
   cursor: pointer;
 }
 
 .btn:hover {
-  background: var(--accent-hover);
+  background: var(--accent-fill-hover);
 }
 
 .btn.secondary {
@@ -1383,7 +1428,7 @@ th {
 }
 
 .btn.danger {
-  background: var(--danger);
+  background: var(--danger-fill);
 }
 
 /* The header buttons that open a tag job dialog. The indicator has an empty twin on the right, so the label stays
@@ -2105,7 +2150,7 @@ th {
   height: var(--control-size);
   padding: 0 0.2rem 0 0.6rem;
   border-radius: 999px;
-  background: rgba(29, 111, 191, 0.12);
+  background: var(--accent-tint);
   color: var(--accent);
   font-size: var(--font-ui);
 }
@@ -2259,10 +2304,10 @@ th {
   width: calc(1.15rem - 4px);
   height: calc(1.15rem - 4px);
   border-radius: 50%;
-  background: #fff;
+  background: var(--knob);
   display: grid;
   place-items: center;
-  box-shadow: 0 1px 2px rgba(21, 32, 43, 0.18);
+  box-shadow: var(--knob-shadow);
   transition: transform 0.15s ease;
 }
 
@@ -2273,7 +2318,7 @@ th {
 .tag-switch-knob svg {
   width: 0.4rem;
   height: 0.4rem;
-  fill: #8ea0b3;
+  fill: var(--faint);
 }
 
 .tag-switch.on .tag-switch-knob svg {
@@ -2690,7 +2735,7 @@ th {
 
 .chart-value-badge.loaded {
   background: var(--strongest-bg);
-  color: #ffffff;
+  color: var(--on-strong);
 }
 
 .chart-value-badge.pending {
@@ -2788,7 +2833,7 @@ th {
   display: none;
   pointer-events: none;
   background: var(--axis-badge-bg);
-  color: #ffffff;
+  color: var(--on-strong);
   font-size: var(--chart-font);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -3264,13 +3309,13 @@ th {
 /* Switched on, a button looks like the labels Y1 and Y2 of its cursor: the color of the cursor, white icon */
 .btn.secondary.chart-measure-btn.active {
   background: var(--cursor-color);
-  color: #ffffff;
+  color: var(--on-strong);
   box-shadow: none;
 }
 
 .btn.secondary.chart-measure-btn.active:hover {
   background: color-mix(in srgb, var(--cursor-color) 88%, black);
-  color: #ffffff;
+  color: var(--on-strong);
   box-shadow: none;
 }
 
@@ -3405,7 +3450,7 @@ th {
 .chart-measure-label.is-y2 {
   padding: 0.1rem 0.45rem;
   border-radius: 0.6rem;
-  color: #ffffff;
+  color: var(--on-strong);
   font-size: var(--chart-font-small);
   font-weight: 400;
   line-height: 1.2;
@@ -3491,7 +3536,7 @@ th {
   padding: 0.3rem 0.55rem;
   border-radius: 6px;
   background: var(--tooltip-bg);
-  color: #ffffff;
+  color: var(--on-strong);
   font-size: var(--font-label);
   font-weight: 400;
   line-height: 1.4;
@@ -3513,7 +3558,7 @@ th {
 
 .chart-measure-label.is-dx {
   background: var(--measure-dx);
-  color: #ffffff;
+  color: var(--on-strong);
   /* It moves together with the arrow, which is drawn at once, and appears in the right place */
   transition: none;
 }
@@ -3639,7 +3684,7 @@ th {
   background: var(--surface);
   color: var(--text);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(21, 32, 43, 0.12);
+  box-shadow: var(--knob-shadow);
 }
 
 .segmented-option:has(:focus-visible) {
@@ -4362,7 +4407,7 @@ th {
     position: fixed;
     inset: 0 0 0 var(--nav-rail);
     z-index: 19;
-    background: rgba(21, 32, 43, 0.3);
+    background: var(--dim);
   }
 
   .chart-export-btn {
@@ -4472,7 +4517,7 @@ th {
 
 .notice-close:hover {
   opacity: 1;
-  background: rgba(255, 255, 255, 0.35);
+  background: var(--hover-tint-strong);
 }
 
 @keyframes notice-in {
@@ -4817,14 +4862,14 @@ th {
 }
 
 .alarm-update.is-stale {
-  background: var(--danger);
-  color: #fff;
+  background: var(--danger-fill);
+  color: var(--on-accent);
   animation: alarm-stale-blink 1s linear infinite;
 }
 
 .alarm-update.is-failed {
-  background: var(--danger);
-  color: #fff;
+  background: var(--danger-fill);
+  color: var(--on-accent);
 }
 
 .alarm-update.is-failed .alarm-update-bar {
@@ -4851,8 +4896,8 @@ th {
 
 @keyframes alarm-stale-blink {
   0%, 50% {
-    background: var(--danger);
-    color: #fff;
+    background: var(--danger-fill);
+    color: var(--on-accent);
   }
   50.01%, 100% {
     background: var(--danger-bg-strong);
@@ -4869,8 +4914,8 @@ th {
 
   .alarm-update.is-stale {
     animation: none;
-    background: var(--danger);
-    color: #fff;
+    background: var(--danger-fill);
+    color: var(--on-accent);
   }
 }
 
@@ -4997,7 +5042,7 @@ th {
 }
 
 .events-start-input.active {
-  border-color: var(--accent, #2f6fc0);
+  border-color: var(--accent);
 }
 
 .events-presets {
@@ -5079,11 +5124,11 @@ th {
 
 .events-filters-resize:hover::after,
 .events-filters-resize:focus-visible::after {
-  background: rgba(29, 111, 191, 0.3);
+  background: var(--accent-tint-strong);
 }
 
 .events-filters-resize.dragging::after {
-  background: rgba(29, 111, 191, 0.55);
+  background: var(--accent-tint-solid);
 }
 
 .events-filters-resize:focus-visible {
@@ -5445,7 +5490,7 @@ th {
 
 .col-options .icon-btn[aria-expanded="true"],
 .virtual-tag-header .col-chart .icon-btn[aria-expanded="true"] {
-  background: rgba(29, 111, 191, 0.1);
+  background: var(--accent-tint);
   color: var(--accent);
 }
 
@@ -5729,11 +5774,11 @@ th {
 
 .events-detail-resize:hover::after,
 .events-detail-resize:focus-visible::after {
-  background: rgba(29, 111, 191, 0.3);
+  background: var(--accent-tint-strong);
 }
 
 .events-detail-resize.dragging::after {
-  background: rgba(29, 111, 191, 0.55);
+  background: var(--accent-tint-solid);
 }
 
 .events-detail-resize:focus-visible {
@@ -5958,11 +6003,11 @@ th {
 
 .alarm-stats-col:hover,
 .alarm-stats-col:focus-visible {
-  background: rgba(29, 111, 191, 0.07);
+  background: var(--accent-tint-faint);
 }
 
 .alarm-stats-col:focus-visible {
-  box-shadow: inset 0 0 0 2px rgba(29, 111, 191, 0.45);
+  box-shadow: inset 0 0 0 2px var(--accent-tint-solid);
 }
 
 .alarm-stats-bar {
@@ -6034,7 +6079,7 @@ th {
 }
 
 .about-links a {
-  color: var(--accent, #2b8dff);
+  color: var(--accent);
   text-decoration: underline;
 }
 
@@ -6046,7 +6091,7 @@ th {
   gap: 0.25rem;
   margin-top: 0.4rem;
   padding-top: 0.6rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--sidebar-border);
 }
 
 .nav-user-btn {
@@ -6073,8 +6118,8 @@ th {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: var(--sidebar-avatar);
+  color: var(--sidebar-avatar-text);
   font-size: 0.75rem;
   font-weight: 650;
 }
@@ -6130,14 +6175,14 @@ th {
 .nav-user-btn:hover,
 .nav-user-btn[aria-expanded="true"],
 .nav-about-btn:hover {
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
+  background: var(--sidebar-hover);
+  color: var(--sidebar-hover-text);
 }
 
 /* The menu of the user has the colours of the sidebar it opens from */
 .tag-context-menu.nav-user-menu {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: #1e2b38;
+  border-color: var(--sidebar-line);
+  background: var(--sidebar-menu);
 }
 
 .tag-context-menu.nav-user-menu button {
@@ -6150,8 +6195,8 @@ th {
 
 .tag-context-menu.nav-user-menu button:hover:not(:disabled),
 .tag-context-menu.nav-user-menu button:focus-visible {
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
+  background: var(--sidebar-hover);
+  color: var(--sidebar-hover-text);
   outline: none;
 }
 

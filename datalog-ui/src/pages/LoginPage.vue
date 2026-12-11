@@ -170,8 +170,8 @@ async function submit() {
   width: 2rem;
   height: 2rem;
   border-radius: 8px;
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-fill);
+  color: var(--on-accent);
   font-size: 0.85rem;
 }
 

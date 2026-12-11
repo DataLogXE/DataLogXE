@@ -102,7 +102,7 @@ async function show() {
   padding: 0.4rem 0.6rem;
   border-radius: 6px;
   background: var(--tooltip-bg);
-  color: #fff;
+  color: var(--on-strong);
   font-size: var(--font-label);
   font-weight: 400;
   line-height: 1.35;

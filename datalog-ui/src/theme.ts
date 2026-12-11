@@ -46,9 +46,8 @@ export interface ChartColors {
   span: string;
   /**
    * The time grid (timeGrid.ts): bands of every other day and of the weekend, lines of midnight, hours and finer.
-   * Midnight in an accent color, so it does not read as a peak of the line: the accent blue in light, gold in dark,
-   * where the blue would be close to the cyan line. The hour lines lie above the series and are opaque, so they stay
-   * visible across the line.
+   * Midnight in amber in both themes, so it does not read as a peak of the blue line. The hour lines lie above the
+   * series and are opaque, so they stay visible across the line.
    */
   dayBand: string;
   weekendBand: string;
@@ -58,46 +57,46 @@ export interface ChartColors {
   dayText: string;
 }
 
+// One data blue in both themes, deep on white and bright on graphite; axis, grid and tick text in the neutrals of
+// style.css; the cursors and the span match --measure-x1/-x2/-dx and carry white labels
 const LIGHT_CHART: ChartColors = {
-  line: "black",
-  boolFill: "rgba(0,0,100,0.5)",
-  staleLine: "#b8c2cc",
-  staleFill: "rgba(184,194,204,0.25)",
-  axisText: "#000",
-  grid: "rgba(0,0,0,0.07)",
-  xBorder: "lightgrey",
-  yBorder: "grey",
-  now: "#666666",
-  cursors: ["#ab4e52", "#436b95"],
-  span: "#4a5d23",
-  dayBand: "rgba(0,0,0,0.035)",
-  weekendBand: "rgba(40,70,170,0.06)",
-  dayLine: "rgba(29,111,191,0.6)",
-  hourLine: "#cccccc",
-  minuteLine: "rgba(0,0,0,0.16)",
-  dayText: "rgba(0,0,0,0.55)"
+  line: "#1b4fae",
+  boolFill: "rgba(27,79,174,0.32)",
+  staleLine: "#b4bdc8",
+  staleFill: "rgba(180,189,200,0.25)",
+  axisText: "#4b5766",
+  grid: "rgba(23,32,43,0.07)",
+  xBorder: "#d6dce4",
+  yBorder: "#8a95a3",
+  now: "#6a7684",
+  cursors: ["#b5541c", "#7a3fb0"],
+  span: "#1f7a4f",
+  dayBand: "rgba(23,32,43,0.035)",
+  weekendBand: "rgba(29,95,211,0.055)",
+  dayLine: "rgba(168,96,7,0.6)",
+  hourLine: "#c9d0d9",
+  minuteLine: "rgba(23,32,43,0.16)",
+  dayText: "#556171"
 };
 
-// The line in a bright cyan, axis, grid and tick text in muted grays; the cursors and the span muted, since they
-// fill labels
 const DARK_CHART: ChartColors = {
-  line: "#31c0f6",
-  boolFill: "rgba(49,192,246,0.3)",
-  staleLine: "#333346",
-  staleFill: "rgba(51,51,70,0.3)",
-  axisText: "#8e91a1",
-  grid: "rgba(41,41,51,0.8)",
-  xBorder: "#292933",
-  yBorder: "#4d4d60",
-  now: "#828294",
-  cursors: ["#b36a34", "#8f42a7"],
-  span: "#077e52",
-  dayBand: "rgba(255,255,255,0.035)",
-  weekendBand: "rgba(120,140,255,0.07)",
-  dayLine: "rgba(214,170,80,0.55)",
-  hourLine: "#45464f",
-  minuteLine: "rgba(170,172,195,0.22)",
-  dayText: "#8e91a1"
+  line: "#4db0f5",
+  boolFill: "rgba(77,176,245,0.3)",
+  staleLine: "#414958",
+  staleFill: "rgba(65,73,88,0.3)",
+  axisText: "#98a2b0",
+  grid: "rgba(227,231,237,0.07)",
+  xBorder: "#363d49",
+  yBorder: "#5a6474",
+  now: "#8a94a3",
+  cursors: ["#b0622a", "#8a4fc0"],
+  span: "#1c7f55",
+  dayBand: "rgba(255,255,255,0.03)",
+  weekendBand: "rgba(98,166,255,0.06)",
+  dayLine: "rgba(229,169,59,0.55)",
+  hourLine: "#4a5362",
+  minuteLine: "rgba(166,175,188,0.22)",
+  dayText: "#98a2b0"
 };
 
 export function chartColors(): ChartColors {
