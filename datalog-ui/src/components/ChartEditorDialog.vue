@@ -24,7 +24,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
       aria-modal="true"
       aria-labelledby="chart-editor-title"
       @click.self="close"
-      @keydown.esc.prevent="close"
     >
       <form class="chart-overlay-card chart-editor" @submit.prevent="save">
         <div class="chart-overlay-top">
@@ -108,7 +107,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import ChartTagPicker, { type PickedTag } from "./ChartTagPicker.vue";
 import { createChart, getChart, updateChart } from "../api";
 
@@ -263,7 +262,19 @@ async function save() {
   }
 }
 
+// Esc closes the dialog wherever the focus is, also after a click on its text or while the chart behind it has the
+// focus; a list that is open in the dialog takes the key first
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape" && !event.defaultPrevented) {
+    event.preventDefault();
+    close();
+  }
+}
+
+onUnmounted(() => window.removeEventListener("keydown", onKeydown));
+
 onMounted(async () => {
+  window.addEventListener("keydown", onKeydown);
   if (props.chartId == null) {
     nameRef.value?.focus();
     nameRef.value?.select();
