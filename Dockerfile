@@ -28,6 +28,8 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 ARG VERSION=0.0.90
 LABEL org.opencontainers.image.title="DataLogXE"
 LABEL org.opencontainers.image.version=$VERSION
+LABEL org.opencontainers.image.source="https://github.com/DataLogXE/DataLogXE"
+LABEL org.opencontainers.image.licenses="GPL-3.0-or-later"
 WORKDIR /app
 COPY --from=build /app .
 COPY --from=ui /src/dist ./wwwroot

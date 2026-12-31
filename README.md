@@ -55,7 +55,8 @@ docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt datalogxe-roo
 
 ### Update
 
-Back up the database and the `app-data` volume, then in the folder of `compose.yaml`:
+What is new in a version is listed under [Releases](https://github.com/DataLogXE/DataLogXE/releases). Back up the
+database and the `app-data` volume, then in the folder of `compose.yaml`:
 
 ```bash
 git pull

@@ -1,7 +1,7 @@
 {
   "name": "datalog-ui",
   "private": true,
-  "version": "0.0.269",
+  "version": "0.0.270",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {

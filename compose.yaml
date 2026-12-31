@@ -31,7 +31,7 @@ services:
   # the app waits for the database by itself (up to 10 minutes).
   datalogxe:
     <<: *defaults
-    image: datalogxe/datalogxe:0.0.269
+    image: datalogxe/datalogxe:0.0.270
     init: true
     environment: {POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?}", DATALOG_MASTER_KEY: "${DATALOG_MASTER_KEY:-}"}
     volumes: [app-data:/app/data]
@@ -42,7 +42,7 @@ services:
   proxy:
     <<: *defaults
     image: caddy:2.10.2-alpine
-    labels: [datalogxe.version=0.0.269]
+    labels: [datalogxe.version=0.0.270]
     command: >-
       sh -c 'until wget -q -O /tmp/Caddyfile http://datalogxe:8080/api/caddyfile; do sleep 2; done;
       exec caddy run --config /tmp/Caddyfile --adapter caddyfile'
